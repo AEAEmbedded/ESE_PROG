@@ -53,3 +53,8 @@ Thumbs.db
 # macOS "copy" duplicates (e.g. "file 2.o")
 * 2
 * 2.*
+
+# Clean Code workshop: scanner output
+scan_results/
+MISRA_SCAN_REPORT.md
+misra_report.md

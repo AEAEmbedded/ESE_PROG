@@ -2,13 +2,35 @@
 
 **HAN University of Applied Sciences**
 **Software Engineering - Programming 6**
-**Johan Korten - v1.0 2025**
+**Johan Korten - v1.1 2026 (2026-2027)**
 
 ---
 
 ## Workshop Overview
 
 This workshop teaches you how to write clean, maintainable, and safe C++ code following industry-standard guidelines. You'll learn to identify code smells, apply MISRA C++ rules, and use automated tools to improve code quality.
+
+This is workshop 4 of Programming 6 (period 2, 2026-2027), after CMake, Unit Testing and Commenting and before Patterns & Architecture and Zephyr.
+
+---
+
+## 📦 Repository
+
+**GitHub:** [https://github.com/AEAEmbedded/ESE_PROG](https://github.com/AEAEmbedded/ESE_PROG)
+
+**Workshop Location:**
+```
+https://github.com/AEAEmbedded/ESE_PROG/tree/main/Prog6/Workshops/CleanCode
+```
+
+### Getting the Code
+
+```bash
+git clone https://github.com/AEAEmbedded/ESE_PROG.git
+cd ESE_PROG/Prog6/Workshops/CleanCode/MISRA_CPP_23
+```
+
+---
 
 ### Learning Objectives
 
@@ -35,9 +57,9 @@ By the end of this workshop, you will be able to:
 CleanCode/
 ├── README.md                    # This file - Workshop overview
 ├── Keynotes/                    # Presentation materials
-│   ├── Workshop Clean Code 2025.key   # Keynote (macOS)
-│   ├── Workshop Clean Code 2025.pdf   # PDF (universal)
-│   └── Workshop Clean Code 2025.pptx  # PowerPoint (Windows)
+│   ├── Workshop Clean Code 2026.key   # Keynote (macOS)
+│   ├── Workshop Clean Code 2026.pdf   # PDF (universal)
+│   └── Workshop Clean Code 2026.pptx  # PowerPoint (Windows)
 └── MISRA_CPP_23/               # Workshop materials
     ├── MISRA Rules/            # MISRA C++ 2023 reference
     │   └── MISRA_CPP_2023.md
@@ -52,9 +74,18 @@ CleanCode/
     │   ├── CODE_SMELL_SCANNER_README.md
     │   ├── CODE_SMELL_SCANNER_GUIDE.md
     │   └── CODE_SMELL_QUICK_START.md
-    ├── scan_all_and_summarize.py
-    └── scan_configurable.py
+    ├── MisraChecker/           # Pattern-based MISRA C++:2023 checker
+    │   ├── misra_cpp_checker_complete.py
+    │   ├── misra_rules.txt     # Rule database (id, category, headline)
+    │   ├── IGNORED_RULES_DOCUMENTATION.md
+    │   └── README.md
+    ├── scan_configurable.py    # MISRA scan of a directory -> Markdown report
+    └── scan_all_and_summarize.py  # MISRA scan of a directory -> per-file text reports
 ```
+
+All Python tools use only the standard library (Python 3.8 or newer). Run them from the
+`MISRA_CPP_23/` directory, as in the examples below. Setting up a virtual environment first is
+described under [Tools Setup](#tools-setup).
 
 ---
 
@@ -158,6 +189,49 @@ See `MISRA_CPP_23/MISRA Rules/MISRA_CPP_2023.md` for complete reference.
 - **Rule 16-2-2**: No magic numbers
 - **Rule 18-0-3**: Avoid C-style casts
 
+### Checking MISRA Compliance: The MISRA Checker
+
+`MisraChecker/misra_cpp_checker_complete.py` is a pattern-based (regex) checker for MISRA C++:2023.
+It is a teaching tool, not a certification tool: it catches the common violations in the examples
+and explains which rules it cannot check without a real parser (see
+`MisraChecker/IGNORED_RULES_DOCUMENTATION.md`). For professional work you would use a
+commercial tool, or at least `cppcheck` and `clang-tidy` (see the slides).
+
+```bash
+cd MISRA_CPP_23
+
+# Check one file (summary); -v lists every violation with rule id and line
+python3 MisraChecker/misra_cpp_checker_complete.py Example/our_wonderful_code.cpp
+python3 MisraChecker/misra_cpp_checker_complete.py Example/our_wonderful_code.cpp -v
+
+# Only Required rules, or only chapter 8 (expressions), or specific rules
+python3 MisraChecker/misra_cpp_checker_complete.py Example/our_wonderful_code.cpp --priority REQUIRED
+python3 MisraChecker/misra_cpp_checker_complete.py Example/our_wonderful_code.cpp --chapter 8
+python3 MisraChecker/misra_cpp_checker_complete.py Example/our_wonderful_code.cpp --rules 6.6.1,9.1.1
+
+# Which rules can this checker not detect, and why?
+python3 MisraChecker/misra_cpp_checker_complete.py --show-ignored
+
+# Scan a whole directory and write a Markdown report (default: MISRA_SCAN_REPORT.md)
+python3 scan_configurable.py MoreCode/ -o misra_report.md
+
+# Scan a whole directory and write one text report per file into scan_results/
+python3 scan_all_and_summarize.py MoreCode/
+```
+
+: Other C++ Coding Standards
+
+MISRA is the standard you will meet most often in automotive and medical work, but it is not the only one, and the MISRA documents themselves are not free. It helps to know the alternatives:
+
+| Standard | Origin | Free? | Notes |
+|----------|--------|-------|-------|
+| **JSF AV C++ Coding Standards** (Rev C, Dec 2005) | Lockheed Martin, for the F-35 Joint Strike Fighter air vehicle software | ✅ [PDF](https://www.stroustrup.com/JSF-AV-rules.pdf) | 221 rules, each with a rationale. Uses *shall* (mandatory, verified), *will* (mandatory, not verified) and *should* (advisory) instead of MISRA's Mandatory / Required / Advisory. Written for C++98/03, so no modern C++, but the reasoning still holds and many rules map directly onto MISRA rules. |
+| **AUTOSAR C++14** | Automotive (AUTOSAR consortium) | ✅ | Guidelines for C++14 in automotive; merged into MISRA C++:2023. |
+| **SEI CERT C++** | Carnegie Mellon Software Engineering Institute | ✅ [Online](https://wiki.sei.cmu.edu/confluence/pages/viewpage.action?pageId=88046682) | Security-oriented: undefined behaviour, memory safety, concurrency. |
+| **C++ Core Guidelines** | Stroustrup & Sutter, ISO C++ | ✅ [Online](https://isocpp.github.io/CppCoreGuidelines/) | Modern C++ (C++17/20) best practices; many checks are available in clang-tidy (`cppcoreguidelines-*`). |
+
+**Why JSF is worth a look:** it is the one safety-critical standard you can actually read in full for free. Pick a JSF rule (for example AV Rule 1, "Any one function (or method) will contain no more than 200 logical source lines of code"), find the matching MISRA C++:2023 rule, and compare the rationale.
+
 ---
 
 ## Part 3: Code Smell Scanner Tool
@@ -169,21 +243,24 @@ The Code Smell Scanner is a Python-based tool that automatically detects code qu
 ### Quick Start
 
 ```bash
-# Navigate to the scanner directory
-cd MISRA_CPP_23/SmellScanner
+# Run from the workshop materials directory
+cd MISRA_CPP_23
 
 # Scan a single file
-python3 code_smell_scanner.py ../Example/our_wonderful_code.cpp
+python3 SmellScanner/code_smell_scanner.py MoreCode/rgtData/RGTData.cpp
 
 # Scan entire directory
-python3 code_smell_scanner.py ../MoreCode/
+python3 SmellScanner/code_smell_scanner.py MoreCode/
 
 # Detailed report
-python3 code_smell_scanner.py ../MoreCode/ -v
+python3 SmellScanner/code_smell_scanner.py MoreCode/ -v
 
 # Extra details with code snippets
-python3 code_smell_scanner.py ../MoreCode/ -vv
+python3 SmellScanner/code_smell_scanner.py MoreCode/ -vv
 ```
+
+Note: `Example/our_wonderful_code.cpp` is a *MISRA* example. The code smell scanner finds nothing
+in it (it is too short for the smell heuristics); use the MISRA checker from Part 2 on that file.
 
 ### Scanner Features
 
@@ -209,19 +286,19 @@ python3 code_smell_scanner.py ../MoreCode/ -vv
 
 **Level 0: Summary (default)**
 ```bash
-python3 code_smell_scanner.py ../MoreCode/
+python3 SmellScanner/code_smell_scanner.py MoreCode/
 ```
 Shows total counts and breakdown by severity/type
 
 **Level 1: File Details (-v)**
 ```bash
-python3 code_smell_scanner.py ../MoreCode/ -v
+python3 SmellScanner/code_smell_scanner.py MoreCode/ -v
 ```
 Lists all issues with file names and line numbers
 
 **Level 2: Code Snippets (-vv)**
 ```bash
-python3 code_smell_scanner.py ../MoreCode/ -vv
+python3 SmellScanner/code_smell_scanner.py MoreCode/ -vv
 ```
 Shows actual code causing each violation
 
@@ -236,21 +313,21 @@ Detailed guides available in `MISRA_CPP_23/SmellScanner/`:
 
 ## Part 4: Hands-On Exercises
 
-### Exercise 1: Identify Code Smells
+### Exercise 1: Identify MISRA Violations and Code Smells
 
 **Task:** Analyze `Example/our_wonderful_code.cpp`
 
 1. Read the code manually
-2. List all code smells you can find
-3. Run the scanner to verify:
+2. List all MISRA violations and code smells you can find (aim for 5 of each; which ones overlap?)
+3. Run the MISRA checker to verify:
    ```bash
-   cd MISRA_CPP_23/SmellScanner
-   python3 code_smell_scanner.py ../Example/our_wonderful_code.cpp -vv
+   cd MISRA_CPP_23
+   python3 MisraChecker/misra_cpp_checker_complete.py Example/our_wonderful_code.cpp -v
    ```
-4. Compare your findings with the scanner results
+4. Compare your findings with the checker results. What did it miss? What did you miss?
 
 **Questions:**
-- Which smells are most critical?
+- Which violations are most critical?
 - What could go wrong at runtime?
 - How would you fix each issue?
 
@@ -269,17 +346,19 @@ Create a new file `our_wonderful_code_fixed.cpp` that:
 
 **Verify your solution:**
 ```bash
-python3 code_smell_scanner.py our_wonderful_code_fixed.cpp -vv
+python3 MisraChecker/misra_cpp_checker_complete.py Example/our_wonderful_code_fixed.cpp -v
+python3 SmellScanner/code_smell_scanner.py Example/our_wonderful_code_fixed.cpp -vv
 ```
-Goal: Zero code smells!
+Goal: Zero violations, zero code smells!
 
 ### Exercise 3: Scan Real Code
 
 **Task:** Analyze code in `MoreCode/` directory
 
-1. Run summary scan:
+1. Run summary scans (code smells and MISRA):
    ```bash
-   python3 code_smell_scanner.py ../MoreCode/
+   python3 SmellScanner/code_smell_scanner.py MoreCode/
+   python3 scan_configurable.py MoreCode/ -o misra_report.md
    ```
 
 2. Analyze the results:
@@ -291,7 +370,8 @@ Goal: Zero code smells!
 
 4. Verify improvement:
    ```bash
-   python3 code_smell_scanner.py ../MoreCode/[your_file] -vv
+   python3 SmellScanner/code_smell_scanner.py MoreCode/[your_file] -vv
+   python3 MisraChecker/misra_cpp_checker_complete.py MoreCode/[your_file] -v
    ```
 
 ### Exercise 4: Write Clean Code From Scratch
@@ -586,7 +666,7 @@ void process() {
 #### Part 6: Wrap-up (10 min)
 - Key takeaways
 - Resources for further learning
-- Next steps (CMake workshop)
+- Next steps (Patterns & Architecture workshop)
 
 ---
 
@@ -599,9 +679,11 @@ void process() {
 
 ### External Resources
 
-#### MISRA C++
+#### MISRA C++ and Other Standards
 - [MISRA C++ Official](https://misra.org.uk/)
 - [MISRA C++ 2023 Guidelines](https://misra.org.uk/product/misra-cpp2023/)
+- [JSF AV C++ Coding Standards (Lockheed Martin, 2005, free PDF)](https://www.stroustrup.com/JSF-AV-rules.pdf)
+- [SEI CERT C++ Coding Standard](https://wiki.sei.cmu.edu/confluence/pages/viewpage.action?pageId=88046682)
 
 #### Clean Code
 - "Clean Code" by Robert C. Martin
@@ -634,23 +716,51 @@ sudo apt-get install python3
 # Download from python.org
 ```
 
-**No external dependencies required!** The scanner uses only Python standard library.
+**No external dependencies required!** All tools use only the Python standard library.
+
+### Virtual Environment (recommended)
+
+Use a virtual environment anyway: it is the normal way to work with Python projects, and on a
+Homebrew or recent Linux Python `pip install` outside a venv is refused ("externally-managed-environment")
+as soon as you do need a package (for example `lizard` for complexity metrics, or `cpplint`).
+The `.venv/` directory is ignored by git.
+
+```bash
+cd MISRA_CPP_23
+
+# Create once
+python3 -m venv .venv
+
+# Activate (every new terminal)
+source .venv/bin/activate          # macOS / Linux
+.venv\Scripts\activate             # Windows (cmd / PowerShell)
+
+# Inside the venv, "python" is the venv Python
+python --version
+python SmellScanner/code_smell_scanner.py MoreCode/
+
+# Optional extras
+pip install cpplint lizard
+
+# Leave the venv
+deactivate
+```
 
 ### Running the Scanner
 
 ```bash
-# From SmellScanner directory
-cd MISRA_CPP_23/SmellScanner
+# From the MISRA_CPP_23 directory
+cd MISRA_CPP_23
 
 # Scan single file
-python3 code_smell_scanner.py path/to/file.cpp
+python3 SmellScanner/code_smell_scanner.py path/to/file.cpp
 
 # Scan directory recursively
-python3 code_smell_scanner.py path/to/directory/
+python3 SmellScanner/code_smell_scanner.py path/to/directory/
 
 # With verbosity
-python3 code_smell_scanner.py path/to/directory/ -v   # Detailed
-python3 code_smell_scanner.py path/to/directory/ -vv  # Extra detailed
+python3 SmellScanner/code_smell_scanner.py path/to/directory/ -v   # Detailed
+python3 SmellScanner/code_smell_scanner.py path/to/directory/ -vv  # Extra detailed
 ```
 
 ---
@@ -680,9 +790,9 @@ Students will be evaluated on:
 
 After completing this workshop:
 
-1. **Practice** - Scan and refactor your own code
-2. **CMake Workshop** - Learn modern C++ build systems
-3. **Advanced Topics** - Static analysis, design patterns
+1. **Practice** - Scan and refactor your own code, and the code of your Prog 6 challenge
+2. **Patterns & Architecture Workshop** - Design patterns for embedded systems
+3. **Zephyr Workshop** - Apply clean code in an RTOS project
 4. **Real Projects** - Apply principles to your projects
 
 ---
@@ -694,19 +804,19 @@ After completing this workshop:
 **Problem:** Scanner not finding files
 ```bash
 # Make sure you're in the right directory
-cd MISRA_CPP_23/SmellScanner
+cd MISRA_CPP_23
 
 # Use absolute paths if needed
-python3 code_smell_scanner.py /full/path/to/file.cpp
+python3 SmellScanner/code_smell_scanner.py /full/path/to/file.cpp
 ```
 
 **Problem:** Python not found
 ```bash
 # Try python instead of python3
-python code_smell_scanner.py file.cpp
+python SmellScanner/code_smell_scanner.py file.cpp
 
 # Or specify full path
-/usr/bin/python3 code_smell_scanner.py file.cpp
+/usr/bin/python3 SmellScanner/code_smell_scanner.py file.cpp
 ```
 
 ### Common Questions
@@ -761,4 +871,4 @@ If you have questions during the workshop:
 
 ---
 
-*This workshop is part of the Software Engineering curriculum at HAN University of Applied Sciences. It prepares students for the CMake workshop and professional C++ development.*
+*This workshop is part of the Software Engineering curriculum at HAN University of Applied Sciences. It builds on the CMake, Unit Testing and Commenting workshops and prepares students for the Patterns & Architecture workshop and professional C++ development.*

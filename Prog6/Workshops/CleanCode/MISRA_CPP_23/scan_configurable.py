@@ -11,7 +11,7 @@ Refactored to follow SOLID principles:
 - Dependency Inversion Principle (DIP)
 
 Usage:
-    python3 scan_configurable_solid.py <directory> [options]
+    python3 scan_configurable.py <directory> [options]
 
 Options:
     --priority MANDATORY|REQUIRED|ADVISORY
@@ -28,8 +28,10 @@ from typing import List, Dict, Protocol, Optional
 from dataclasses import dataclass
 from abc import ABC, abstractmethod
 
-from misra_cpp_checker_configurable import (
-    ConfigurableMISRAChecker, Violation, Priority, Color
+# The checker lives in MisraChecker/ next to this script
+sys.path.insert(0, str(Path(__file__).resolve().parent / "MisraChecker"))
+from misra_cpp_checker_complete import (  # noqa: E402
+    CompleteMISRAChecker as ConfigurableMISRAChecker, Violation, Priority, Color
 )
 
 
@@ -165,13 +167,6 @@ class MarkdownReportGenerator:
         f.write(f"- 🔴 **Mandatory:** {summary.violations_by_priority.get(Priority.MANDATORY, 0)}\n")
         f.write(f"- 🟡 **Required:** {summary.violations_by_priority.get(Priority.REQUIRED, 0)}\n")
         f.write(f"- 🔵 **Advisory:** {summary.violations_by_priority.get(Priority.ADVISORY, 0)}\n\n")
-
-        # Compliance score
-        total_checks = summary.total_files * len([r for r in checker.rule_db.rules.values() if r.implemented])
-        compliance = ((total_checks - summary.total_violations) / total_checks * 100) if total_checks > 0 else 100
-
-        f.write("### Compliance Score\n\n")
-        f.write(f"**Overall Compliance:** {compliance:.1f}%\n\n")
 
         # Implementation coverage
         total_rules = len(checker.rule_db.rules)
@@ -493,8 +488,8 @@ class ScanApplication:
                 print(f"{Color.RED}✗ Error: Directory '{self._config.directory}' not found{Color.RESET}")
                 sys.exit(1)
 
-            # Create checker (needed for report generation)
-            checker = ConfigurableMISRAChecker()
+            # Reuse the checker that does the scanning, so the coverage numbers in the report are real
+            checker = self._orchestrator._file_scanner._checker
 
             # Run scan
             summary = self._orchestrator.scan_directory(self._config, checker)

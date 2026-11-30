@@ -26,7 +26,7 @@ python3 code_smell_scanner.py src/ -vv
 
 ### Level 0: Summary Only (default)
 ```bash
-python3 code_smell_scanner.py MoreCode/
+python3 SmellScanner/code_smell_scanner.py MoreCode/
 ```
 
 **Shows:**
@@ -57,7 +57,7 @@ By Type:
 
 ### Level 1: Verbose (`-v`)
 ```bash
-python3 code_smell_scanner.py MoreCode/ -v
+python3 SmellScanner/code_smell_scanner.py MoreCode/ -v
 ```
 
 **Shows everything from Level 0, plus:**
@@ -84,7 +84,7 @@ Statistics:
 
 ### Level 2: Extra Verbose (`-vv`)
 ```bash
-python3 code_smell_scanner.py MoreCode/ -vv
+python3 SmellScanner/code_smell_scanner.py MoreCode/ -vv
 ```
 
 **Shows everything from Level 1, plus:**

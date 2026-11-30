@@ -11,11 +11,14 @@ Refactored to follow SOLID principles:
 - Dependency Inversion Principle (DIP)
 
 Usage:
-    python3 scan_all_and_summarize_solid.py
+    python3 scan_all_and_summarize.py [code_directory]
+
+Defaults to MoreCode/ next to this script; reports go to scan_results/.
 """
 
 import subprocess
 import os
+import sys
 from pathlib import Path
 import re
 from typing import List, Dict, Protocol, Optional
@@ -126,11 +129,12 @@ class MISRAScanResultParser:
 
     def parse(self, output: str, file_path: str) -> ScanResult:
         """Parse scanner output into structured result"""
-        mandatory = len(re.findall(r'Mandatory Violations', output))
+        mandatory_match = re.search(r'Mandatory:\s+(\d+)', output)
+        mandatory = int(mandatory_match.group(1)) if mandatory_match else 0
 
         required_match = re.search(r'Required:\s+(\d+)', output)
         advisory_match = re.search(r'Advisory:\s+(\d+)', output)
-        total_match = re.search(r'Total Violations:\s+(\d+)', output)
+        total_match = re.search(r'Total violations:\s+(\d+)', output, re.IGNORECASE)
 
         required = int(required_match.group(1)) if required_match else 0
         advisory = int(advisory_match.group(1)) if advisory_match else 0
@@ -162,7 +166,7 @@ class SubprocessFileScanner:
         """Scan a single file using MISRA checker"""
         try:
             result = subprocess.run(
-                ['python3', self._checker_path, file_path],
+                [sys.executable, self._checker_path, file_path],
                 capture_output=True,
                 text=True,
                 timeout=self._timeout
@@ -393,7 +397,7 @@ class ScanConfigurationBuilder:
     """Builds scan configuration - single responsibility"""
 
     def __init__(self):
-        self._base_dir = "/Users/jakorten/Library/Mobile Documents/com~apple~CloudDocs/Desktop/MISRA"
+        self._base_dir = str(Path(__file__).resolve().parent)
         self._code_dir = None
         self._checker = None
         self._report_dir = None
@@ -422,8 +426,8 @@ class ScanConfigurationBuilder:
     def build_default(self) -> ScanConfiguration:
         """Build default configuration"""
         return ScanConfiguration(
-            code_directory=f"{self._base_dir}/MoreCode_Anonymized",
-            checker_path=f"{self._base_dir}/misra_cpp_checker_pretty.py",
+            code_directory=f"{self._base_dir}/MoreCode",
+            checker_path=f"{self._base_dir}/MisraChecker/misra_cpp_checker_complete.py",
             report_directory=f"{self._base_dir}/scan_results",
             timeout_seconds=30
         )
@@ -506,8 +510,15 @@ def main():
     # Create application using DI container
     orchestrator = DIContainer.create_scanner_application()
 
-    # Build configuration
-    config = ScanConfigurationBuilder().build_default()
+    # Build configuration (optional first argument: directory to scan)
+    builder = ScanConfigurationBuilder()
+    if len(sys.argv) > 1:
+        base = Path(__file__).resolve().parent
+        builder = (builder
+                   .with_code_directory(str(Path(sys.argv[1]).resolve()))
+                   .with_checker(str(base / "MisraChecker" / "misra_cpp_checker_complete.py"))
+                   .with_report_directory(str(base / "scan_results")))
+    config = builder.build()
 
     # Create and run application
     app = ScanApplication(orchestrator, config)

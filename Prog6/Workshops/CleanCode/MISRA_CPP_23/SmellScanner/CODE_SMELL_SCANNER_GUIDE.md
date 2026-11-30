@@ -283,7 +283,7 @@ python3 code_smell_scanner.py file.cpp
 
 ### Scan Directory
 ```bash
-python3 code_smell_scanner.py MoreCode_Anonymized/
+python3 SmellScanner/code_smell_scanner.py MoreCode/
 ```
 
 ### Verbose Mode (Show All Details)
@@ -336,7 +336,7 @@ Top Recommendations:
 
 ### Detailed Report (--verbose)
 ```
-MoreCode_Anonymized/RGTData.cpp
+MoreCode/RGTData.cpp
 ────────────────────────────────────────────────────────────────────────────────
 
 🟡 Long Method [Major] at line 150:
@@ -634,7 +634,7 @@ self.detectors = [
 ## 📊 Example Session
 
 ```bash
-$ python3 code_smell_scanner.py MoreCode_Anonymized/
+$ python3 SmellScanner/code_smell_scanner.py MoreCode/
 
 Scanning 6 C++ files...
 

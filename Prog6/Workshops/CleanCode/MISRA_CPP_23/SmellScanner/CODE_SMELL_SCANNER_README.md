@@ -54,7 +54,7 @@ python3 code_smell_scanner.py src/ -vv
 
 ### Summary Mode (default)
 ```bash
-$ python3 code_smell_scanner.py MoreCode_Anonymized/
+$ python3 SmellScanner/code_smell_scanner.py MoreCode/
 
 ================================================================================
 CODE SMELL ANALYSIS REPORT
@@ -83,7 +83,7 @@ Top Recommendations:
 
 ### Verbose Mode (`-v`)
 ```bash
-$ python3 code_smell_scanner.py MoreCode_Anonymized/ -v
+$ python3 SmellScanner/code_smell_scanner.py MoreCode/ -v
 
 [... summary above, plus ...]
 
@@ -256,7 +256,7 @@ python3 code_smell_scanner.py feature_branch/ -vv > code_review.txt
 
 **Production code scan:**
 ```
-$ python3 code_smell_scanner.py MoreCode_Anonymized/ -v
+$ python3 SmellScanner/code_smell_scanner.py MoreCode/ -v
 
 Summary:
   Total code smells: 99

@@ -1,0 +1,993 @@
+================================================================================
+MISRA C++ 2023 - Rules and Directives
+Extracted from ISO/IEC 14882:2017 (C++17) Guidelines
+================================================================================
+
+Total Guidelines: 178
+Rules:      174
+Directives: 4
+================================================================================
+
+
+================================================================================
+DIRECTIVES
+================================================================================
+
+Dir 0.3.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: Floating-point arithmetic should be used appropriately
+
+Dir 0.3.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A function call shall not violate the function’s preconditions
+
+Dir 5.7.2
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: Sections of code should not be “commented out”
+
+Dir 15.8.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: User-provided copy assignment operators and move assignment
+
+
+================================================================================
+RULES
+================================================================================
+
+Rule 0.0.1
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Undecidable, System
+Headline: A function shall not contain unreachable statements
+
+Rule 0.0.2
+--------------------------------------------------------------------------------
+Category: Advisory
+Analysis: Decidable, Single Translation Unit
+Headline: Controlling expressions should not be invariant
+
+Rule 0.1.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: A value should not be unnecessarily written to a local object
+
+Rule 0.1.2
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: The value returned by a function shall be used
+
+Rule 0.2.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Analysis: Decidable, Single Translation Unit
+Headline: Variables with limited visibility should be used at least once
+
+Rule 0.2.2
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: A named function parameter shall be used at least once
+
+Description:
+It is expected that most functions will use their parameters. If a function parameter is unused, it is possible that the implementation of the function may not satisfy its requirements. This rule helps to highlight such potential mismatches. In cases where an unused parameter is required, for example when de9ning a virtual function or a callback function, the parameter can be left unnamed. Where the use of a parameter depends on the
+
+Rule 0.2.3
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: Types with limited visibility should be used at least once
+
+Rule 0.2.4
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: Functions with limited visibility should be used at least once
+
+Rule 4.1.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A program shall conform to ISO/IEC 14882:2017 (C++17)
+
+Rule 4.1.2
+--------------------------------------------------------------------------------
+Category: Advisory
+Analysis: Decidable, Single Translation Unit
+Headline: Deprecated features should not be used
+
+Description:
+C++ does not support the nesting of C-style comments, even though some compilers support this as a non-portable language extension. A comment beginning with /* continues until the 9rst */ is encountered. Any /* sequence occurring inside a C-style comment is a violation of this rule. Section 4: Guidelines
+
+Rule 4.1.3
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Undecidable, System
+Headline: There shall be no occurrence of unde9ned or critical unspeci9ed behaviour
+
+Description:
+The evaluation of the right-hand operand of the && and || operators is conditional on the value of the left-hand operand. If the right-hand operand contains side eAects then those side eAects may or may not occur, which may be contrary to developer expectations. If evaluation of the right-hand operand would produce side effects which are not persistent at the point in the program where the expression occurs then it does not matter whether the right-hand operand
+
+Rule 4.6.1
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: Operations on a memory location shall be sequenced appropriately
+
+Rule 5.0.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: Trigraph-like sequences should not be used
+
+Rule 5.7.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Line-splicing shall not be used in // comments
+
+Rule 5.10.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: User-de9ned identi9ers shall have an appropriate form
+
+Rule 5.13.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Within character literals and non raw-string literals, \ shall only be used
+
+Rule 5.13.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Octal escape sequences, hexadecimal escape sequences and universal
+
+Rule 5.13.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Octal constants shall not be used
+
+Rule 5.13.4
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Unsigned integer literals shall be appropriately su[xed
+
+Rule 5.13.5
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: The lowercase form of L shall not be used as the 9rst character in a
+
+Description:
+Concatenation of string literals with diCerent encoding pre9xes is either ill-formed or conditionally- supported with implementation-defined behaviour. The behaviour related to the concatenation of string literals with and without encoding prefixes has changed as the C++ Standard has evolved. Concatenations of these forms are not permitted to ensure that the behaviour is as expected, especially in the presence of legacy code.
+
+Rule 5.13.6
+--------------------------------------------------------------------------------
+Category: Required
+Headline: An integer-literal of type long long shall not use a single L or l in any
+
+Rule 5.13.7
+--------------------------------------------------------------------------------
+Category: Required
+Headline: String literals with diCerent encoding pre9xes shall not be concatenated
+
+Rule 6.0.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Block scope declarations shall not be visually ambiguous
+
+Rule 6.0.2
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: When an array with external linkage is declared, its size should be
+
+Rule 6.0.3
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: The only declarations in the global namespace should be main,
+
+Rule 6.0.4
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The identi9er main shall not be used for a function other than the global
+
+Rule 6.2.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The one-de9nition rule shall not be violated
+
+Rule 6.2.2
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: All declarations of a variable or function shall have the same type
+
+Rule 6.2.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The source code used to implement an entity shall appear only once
+
+Rule 6.2.4
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A header 9le shall not contain de9nitions of functions or objects that are
+
+Rule 6.4.1
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: A variable declared in an inner scope shall not hide a variable declared                     227
+
+Rule 6.4.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Derived classes shall not conceal functions that are inherited from their bases
+
+Rule 6.4.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A name that is present in a dependent base shall not be resolved by unquali9ed lookup
+
+Rule 6.5.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: A function or object with external linkage should be introduced in a header 9le
+
+Rule 6.5.2
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: Internal linkage should be speci9ed appropriately
+
+Rule 6.7.1
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Undecidable, System
+Headline: Local variables shall not have static storage duration
+
+Description:
+It is undefined behaviour to access an object before it has been initialized or after its lifetime has ended (even if the memory occupied by the object has not been released). It is possible to refer to an object before its lifetime has begun, for example, by referring to a non- active member of a union. Compliance with the rules cross-referenced by this rule helps to prevent lifetime violations.
+
+Rule 6.7.2
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: Global variables shall not be used
+
+Rule 6.8.1
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: An object shall not be accessed outside of its lifetime
+
+Description:
+The use of goto is usually regarded as bad programming practice as it can lead to code that is difficult to understand and analyse. Restructuring code to avoid its use generally leads to code that has a lower level of complexity. If this advice is not followed, Rule 9.6.2 and Rule 9.6.3 ensure that the use of goto does not result in Section 4: Guidelines
+
+Rule 6.8.2
+--------------------------------------------------------------------------------
+Category: Mandatory
+Headline: A function must not return a reference or a pointer to a local variable with automatic storage duration
+
+Rule 6.8.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: An assignment operator shall not assign the address of an object with automatic storage duration to an object with a greater lifetime
+
+Rule 6.8.4
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: Member functions returning references to their object should be ref- quali9ed appropriately
+
+Rule 6.9.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The same type aliases shall be used in all declarations of the same entity
+
+Rule 6.9.2
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: The names of the standard signed integer types and standard unsigned integer types should not be used
+
+Rule 7.0.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: There shall be no conversion from type bool
+
+Rule 7.0.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: There shall be no conversion to type bool
+
+Rule 7.0.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The numerical value of a character shall not be used
+
+Rule 7.0.4
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The operands of bitwise operators and shift operators shall be appropriate
+
+Rule 7.0.5
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: Integral promotion and the usual arithmetic conversions shall not change the signedness or the type category of an operand
+
+Rule 7.0.6
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Assignment between numeric types shall be appropriate ```
+
+Rule 7.11.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: nullptr shall be the only form of the null-pointer-constant
+
+Rule 7.11.2
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: An array passed as a function argument shall not decay to a pointer
+
+Description:
+Use of more than two levels of indirection can seriously impair the ability to understand the behaviour of the code, and therefore should be avoided.
+
+Rule 7.11.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A conversion from function type to pointer-to-function type shall only
+
+Rule 8.0.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: Parentheses should be used to make the meaning of an expression
+
+Rule 8.1.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A non-transient lambda shall not implicitly capture this
+
+Rule 8.1.2
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: Variables should be captured explicitly in a non-transient lambda
+
+Rule 8.2.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A virtual base class shall only be cast to a derived class by means of
+
+Rule 8.2.2
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: C-style casts and functional notation casts shall not be used
+
+Description:
+Converting a pointer to function into or from any of the following may result in unde%ned behaviour: ● Pointer to object; ● Pointer to non-static data member; ● Pointer to an object of incomplete type; ● void *.
+
+Rule 8.2.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A cast shall not remove any const or volatile quali9cation from the type
+
+Rule 8.2.4
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Casts shall not be performed between a pointer to function and any
+
+Rule 8.2.5
+--------------------------------------------------------------------------------
+Category: Required
+Headline: reinterpret_cast shall not be used
+
+Rule 8.2.6
+--------------------------------------------------------------------------------
+Category: Required
+Headline: An object with integral, enumerated, or pointer to void type shall not be
+
+Rule 8.2.7
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: A cast should not convert a pointer type to an integral type
+
+Rule 8.2.8
+--------------------------------------------------------------------------------
+Category: Required
+Headline: An object pointer type shall not be cast to an integral type other than
+
+Rule 8.2.9
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The operand to typeid shall not be an expression of polymorphic class
+
+Rule 8.2.10
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Functions shall not call themselves, either directly or indirectly
+
+Rule 8.2.11
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: An argument passed via ellipsis shall have an appropriate type
+
+Rule 8.3.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: The built-in unary - operator should not be applied to an expression of
+
+Rule 8.3.2
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: The built-in unary + operator should not be used
+
+Rule 8.7.1
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: Pointer arithmetic shall not form an invalid pointer
+
+Description:
+The system function has unde%ned and implementation-de%ned behaviour associated with it. Errors related to its use are a common cause of security vulnerabilities.
+
+Rule 8.7.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Subtraction between pointers shall only be applied to pointers that address elements of the same array
+
+Rule 8.9.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The built-in relational operators >, >=, < and <= shall not be applied to objects of pointer type, except where they point to elements of the same array
+
+Rule 8.14.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: The right-hand operand of a logical && or || operator should not contain persistent side eCects
+
+Rule 8.18.1
+--------------------------------------------------------------------------------
+Category: Mandatory
+Headline: An object or subobject must not be copied to an overlapping object
+
+Rule 8.18.2
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: The result of an assignment operator should not be used
+
+Rule 8.19.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: The comma operator should not be used
+
+Rule 8.20.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: An unsigned arithmetic operation with constant operands should not wrap Statements
+
+Rule 9.2.1
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: An explicit type conversion shall not be an expression statement
+
+Description:
+Although it is possible to declare an array with incomplete type and access its elements, it is safer to do so when the size of the array may be explicitly determined. Providing size information for each declaration permits them to be checked for consistency. It may also permit a static checker to perform some array bounds analysis without needing to analyse more than one translation unit.
+
+Rule 9.3.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The body of an iteration-statement or a selection-statement shall be a compound-statement
+
+Rule 9.4.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: All if ... else if constructs shall be terminated with an else statement
+
+Rule 9.4.2
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: The structure of a switch statement shall be appropriate
+
+Rule 9.5.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: Legacy for statements should be simple
+
+Rule 9.5.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A for-range-initializer shall contain at most one function call ```
+
+Rule 9.6.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: The goto statement should not be used
+
+Rule 9.6.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A goto statement shall reference a label in a surrounding block
+
+Rule 9.6.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The goto statement shall jump to a label declared later in the function
+
+Rule 9.6.4
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A function declared with the [[noreturn]] attribute shall not return
+
+Rule 9.6.5
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A function with non-void return type shall return a value on all paths
+
+Rule 10.0.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: A declaration should not declare more than one variable or member
+
+Rule 10.1.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: The target type of a pointer or lvalue reference parameter should be
+
+Rule 10.1.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The volatile quali9er shall be used appropriately
+
+Rule 10.2.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: An enumeration shall be de9ned with an explicit underlying type
+
+Rule 10.2.2
+--------------------------------------------------------------------------------
+Category: Advisory
+Analysis: Decidable, Single Translation Unit
+Headline: Unscoped enumerations should not be declared
+
+Description:
+An unnamed namespace is unique within each translation unit. Any declarations appearing in an unnamed namespace within a header file refer to different entities in each translation unit, which might             133 not be consistent with developer expectations. Section 4: Guidelines
+
+Rule 10.2.3
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: The numeric value of an unscoped enumeration with no 9xed underlying
+
+Description:
+If an unscoped enumeration type is declared, its enumerators may hide an entity declared with the same name in an outer scope. This may lead to developer confusion. Using a scoped enumeration restricts the scope of its enumerators’ names, which can only be referenced as quali9ed names. In addition, its enumerators cannot be implicitly converted to numeric values.
+
+Rule 10.3.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: There should be no unnamed namespaces in header 9les
+
+Rule 10.4.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The asm declaration shall not be used
+
+Rule 11.3.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Analysis: Decidable, Single Translation Unit
+Headline: Variables of array type should not be declared
+
+Rule 11.3.2
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: The declaration of an object should contain no more than two levels of
+
+Rule 11.6.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: All variables should be initialized
+
+Rule 11.6.2
+--------------------------------------------------------------------------------
+Category: Mandatory
+Headline: The value of an object must not be read before it has been set
+
+Rule 11.6.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Within an enumerator list, the value of an implicitly-speci9ed enumeration constant shall be unique Classes
+
+Rule 12.2.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: Bit-9elds should not be declared
+
+Rule 12.2.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A bit-9eld shall have an appropriate type
+
+Rule 12.2.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A named bit-9eld with signed integer type shall not have a length of one bit
+
+Rule 12.3.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The union keyword shall not be used
+
+Rule 13.1.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Analysis: Decidable, Single Translation Unit
+Headline: Classes should not be inherited virtually
+
+Rule 13.1.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: An accessible base class shall not be both virtual and non-virtual in the same hierarchy
+
+Rule 13.3.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: User-declared member functions shall use the virtual, override and 9nal speci9ers appropriately
+
+Rule 13.3.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Parameters in an overriding virtual function shall not specify diCerent default arguments
+
+Rule 13.3.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The parameters in all declarations or overrides of a function shall either be unnamed or have identical names
+
+Rule 13.3.4
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A comparison of a potentially virtual pointer to member function shall only be with nullptr
+
+Rule 14.1.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: Non-static data members should be either all private or all public
+
+Rule 15.0.1
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: Special member functions shall be provided appropriately ```
+
+Description:
+Logical AND and logical OR operators are transformed into function calls. Whilst the overloaded operators obey the rules for syntax and evaluation order defined within the C ++ Standard, both operands will always be evaluated. As it may be unclear if a particular use of a logical operator results in a call to an overloaded operator, a developer may incorrectly believe that short-circuit evaluation will occur.
+
+Rule 15.0.2
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: User-provided copy and move member functions of a class should have
+
+Rule 15.1.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: An object’s dynamic type shall not be used from within its constructor or
+
+Rule 15.1.2
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: All constructors of a class should explicitly initialize all of its virtual base
+
+Rule 15.1.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Conversion operators and constructors that are callable with a single
+
+Rule 15.1.4
+--------------------------------------------------------------------------------
+Category: Advisory
+Analysis: Decidable, Single Translation Unit
+Headline: All direct, non-static data members of a class should be initialized before
+
+Description:
+An implicitly-speci9ed enumeration constant has a value one greater than its predecessor. If the 9rst enumeration constant is implicitly-speci9ed, then its value is zero. An explicitly-speci9ed enumeration constant has the value of the associated constant expression. If implicitly-specified and explicitly-specified constants are mixed within an enumeration list, it is possible for values to be duplicated. Such duplication may be unintentional and may give rise to
+
+Rule 15.1.5
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A class shall only de9ne an initializer-list constructor when it is the only
+
+Rule 16.5.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The logical AND and logical OR operators shall not be overloaded
+
+Rule 16.5.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The address-of operator shall not be overloaded
+
+Rule 16.6.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: Symmetrical operators should only be implemented as non-member
+
+Rule 17.8.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Function templates shall not be explicitly specialized
+
+Rule 18.1.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: An exception object shall not have pointer type
+
+Rule 18.1.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: An empty throw shall only occur within the compound-statement of a
+
+Rule 18.3.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: There should be at least one exception handler to catch all otherwise unhandled exceptions
+
+Rule 18.3.2
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: An exception of class type shall be caught by const reference or reference
+
+Rule 18.3.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Handlers for a function-try-block of a constructor or destructor shall not refer to non-static members from their class or its bases
+
+Rule 18.4.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Exception-unfriendly functions shall be noexcept
+
+Rule 18.5.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: A noexcept function should not attempt to propagate an exception to the calling function
+
+Rule 18.5.2
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: Program-terminating functions should not be used
+
+Rule 19.0.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A line whose 9rst token is # shall be a valid preprocessing directive
+
+Rule 19.0.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Function-like macros shall not be de9ned
+
+Rule 19.0.3
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: #include directives should only be preceded by preprocessor directives or comments
+
+Rule 19.0.4
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: #undef should only be used for macros de9ned previously in the same 9le
+
+Rule 19.1.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The de9ned preprocessor operator shall be used appropriately
+
+Rule 19.1.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: All #else, #elif and #endif preprocessor directives shall reside in the same 9le as the #if, #ifdef or #ifndef directive to which they are related
+
+Rule 19.1.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: All identi9ers used in the controlling expression of #if or #elif preprocessing directives shall be de9ned prior to evaluation
+
+Rule 19.2.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Precautions shall be taken in order to prevent the contents of a header 9le being included more than once
+
+Rule 19.2.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The #include directive shall be followed by either a <9lename> or "9lename" sequence
+
+Rule 19.2.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The ' or " or \ characters and the /* or // character sequences shall not occur in a header 9le name ```
+
+Rule 19.3.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Analysis: Decidable, Single Translation Unit
+Headline: The # and ## preprocessor operators should not be used
+
+Description:
+To aid code readability, all of the #include directives in a particular code file should be grouped together near the top of the 9le. Additionally, using #include to include a standard header file within a declaration or definition, or using part of the C++ Standard Library before the inclusion of the related standard header %le results in unde%ned behaviour.
+
+Rule 19.3.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A macro parameter immediately following a # operator shall not be
+
+Rule 19.3.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The argument to a mixed-use macro parameter shall not be subject to
+
+Rule 19.3.4
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Parentheses shall be used to ensure macro arguments are expanded
+
+Rule 19.3.5
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Tokens that look like a preprocessing directive shall not occur within a
+
+Rule 19.6.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: The #pragma directive and the _Pragma operator should not be used
+
+Rule 21.2.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The library functions atof, atoi, atol and atoll from <cstdlib> shall not be
+
+Rule 21.2.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The string handling functions from <cstring>, <cstdlib>, <cwchar> and
+
+Rule 21.2.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The library function system from <cstdlib> shall not be used
+
+Rule 21.2.4
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The macro oCsetof shall not be used
+
+Rule 21.6.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: Dynamic memory should not be used
+
+Rule 21.6.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Dynamic memory shall be managed automatically
+
+Rule 21.6.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Advanced memory management shall not be used
+
+Rule 21.6.4
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, System
+Headline: If a project de9nes either a sized or unsized version of a global
+
+Description:
+Within a delete-expression, the C++ Standard does not always specify if the sized or the unsized version of the deallocation function will be selected. Therefore, both versions should be provided, and have the same eCect, to ensure that the behaviour is well-de9ned.
+
+Rule 21.6.5
+--------------------------------------------------------------------------------
+Category: Required
+Headline: A pointer to an incomplete class type shall not be deleted
+
+Rule 21.10.1
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: The features of <cstdarg> shall not be used
+
+Description:
+# 102 Applying the built-in unary - operator to an expression whose promoted type is unsigned generates a result of the same unsigned type, which may not meet developer expectations. The result of applying the unary - operator to an expression whose type is unsigned prior to integral Section 4: Guidelines promotion will only be negative when the promoted type is signed. The promoted type depends on
+
+Rule 21.10.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The standard header 9le <csetjmp> shall not be used
+
+Rule 21.10.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The facilities provided by the standard header 9le <csignal> shall not be
+
+Rule 22.3.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The assert macro shall not be used with a constant-expression
+
+Rule 22.4.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The literal value zero shall be the only value assigned to errno
+
+Rule 23.11.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: The raw pointer constructors of std::shared_ptr and std::unique_ptr should not be used
+
+Rule 24.5.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The character handling functions from <cctype> and <cwctype> shall not be used
+
+Rule 24.5.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The C++ Standard Library functions memcpy, memmove and memcmp from <cstring> shall not be used
+
+Rule 25.5.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The setlocale and std::locale::global functions shall not be called
+
+Rule 25.5.2
+--------------------------------------------------------------------------------
+Category: Mandatory
+Headline: The pointers returned by the C++ Standard Library functions localeconv, getenv, setlocale or strerror must only be used as if they have pointer to const-quali9ed type
+
+Rule 25.5.3
+--------------------------------------------------------------------------------
+Category: Mandatory
+Headline: The pointer returned by the C++ Standard Library functions asctime, ctime, gmtime, localtime, localeconv, getenv, setlocale or strerror must not be used following a subsequent call to the same function
+
+Rule 26.3.1
+--------------------------------------------------------------------------------
+Category: Advisory
+Headline: std::vector should not be specialized with bool
+
+Rule 28.3.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Predicates shall not have persistent side eCects ```
+
+Rule 28.6.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The argument to std::move shall be a non-const lvalue
+
+Rule 28.6.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Forwarding references and std::forward shall be used together
+
+Rule 28.6.3
+--------------------------------------------------------------------------------
+Category: Required
+Headline: An object shall not be used while in a potentially moved-from state
+
+Rule 28.6.4
+--------------------------------------------------------------------------------
+Category: Required
+Analysis: Decidable, Single Translation Unit
+Headline: The result of std::remove, std::remove_if, std::unique and empty shall be
+
+Rule 30.0.1
+--------------------------------------------------------------------------------
+Category: Required
+Headline: The C Library input/output functions shall not be used
+
+Rule 30.0.2
+--------------------------------------------------------------------------------
+Category: Required
+Headline: Reads and writes on the same 9le stream shall be separated by a
+
