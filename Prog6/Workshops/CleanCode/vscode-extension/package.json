@@ -1,36 +1,86 @@
 {
   "name": "han-coding-standards",
   "displayName": "HAN Coding Standards (MISRA C++ & JSF AV)",
-  "description": "Runs the Programming 6 workshop checkers for MISRA C++:2023 and the JSF AV C++ Coding Standards and shows the findings inline, with the rule text on hover.",
+  "description": "Educational case study, not for commercial use: runs the Programming 6 workshop checkers for MISRA C++:2023 and the JSF AV C++ Coding Standards and shows the findings inline, with the rule text on hover.",
   "version": "0.1.0",
   "publisher": "han-ese",
-  "license": "MIT",
-  "repository": { "type": "git", "url": "https://github.com/AEAEmbedded/ESE_PROG" },
-  "engines": { "vscode": "^1.85.0" },
-  "categories": [ "Linters", "Education" ],
-  "keywords": [ "MISRA", "JSF", "C++", "static analysis", "HAN" ],
-  "activationEvents": [ "onLanguage:cpp", "onLanguage:c" ],
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AEAEmbedded/ESE_PROG"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters",
+    "Education"
+  ],
+  "keywords": [
+    "MISRA",
+    "JSF",
+    "C++",
+    "static analysis",
+    "HAN"
+  ],
+  "activationEvents": [
+    "onLanguage:cpp",
+    "onLanguage:c"
+  ],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
-      { "command": "hanCodingStandards.checkFile", "title": "Check current file", "category": "HAN Coding Standards" },
-      { "command": "hanCodingStandards.checkFolder", "title": "Check all C++ files in the workspace folder", "category": "HAN Coding Standards" },
-      { "command": "hanCodingStandards.toggleStandard", "title": "Choose standards (MISRA / JSF)", "category": "HAN Coding Standards" },
-      { "command": "hanCodingStandards.clear", "title": "Clear findings", "category": "HAN Coding Standards" },
-      { "command": "hanCodingStandards.openRule", "title": "Open rule in the standard document", "category": "HAN Coding Standards" }
+      {
+        "command": "hanCodingStandards.checkFile",
+        "title": "Check current file",
+        "category": "HAN Coding Standards"
+      },
+      {
+        "command": "hanCodingStandards.checkFolder",
+        "title": "Check all C++ files in the workspace folder",
+        "category": "HAN Coding Standards"
+      },
+      {
+        "command": "hanCodingStandards.toggleStandard",
+        "title": "Choose standards (MISRA / JSF)",
+        "category": "HAN Coding Standards"
+      },
+      {
+        "command": "hanCodingStandards.clear",
+        "title": "Clear findings",
+        "category": "HAN Coding Standards"
+      },
+      {
+        "command": "hanCodingStandards.openRule",
+        "title": "Open rule in the standard document",
+        "category": "HAN Coding Standards"
+      }
     ],
     "configuration": {
       "title": "HAN Coding Standards",
       "properties": {
         "hanCodingStandards.enabledStandards": {
           "type": "array",
-          "items": { "type": "string", "enum": [ "misra", "jsf" ] },
-          "default": [ "misra", "jsf" ],
+          "items": {
+            "type": "string",
+            "enum": [
+              "misra",
+              "jsf"
+            ]
+          },
+          "default": [
+            "misra",
+            "jsf"
+          ],
           "description": "Which standards to run. Each standard is a strategy; new ones register themselves in the StandardRegistry."
         },
         "hanCodingStandards.runOn": {
           "type": "string",
-          "enum": [ "save", "open-and-save", "manual" ],
+          "enum": [
+            "save",
+            "open-and-save",
+            "manual"
+          ],
           "default": "open-and-save",
           "description": "When to run the checkers."
         },
@@ -51,7 +101,10 @@
         },
         "hanCodingStandards.ignoredRules": {
           "type": "object",
-          "default": { "misra": [], "jsf": [] },
+          "default": {
+            "misra": [],
+            "jsf": []
+          },
           "description": "Rules to hide per standard, e.g. {\"misra\": [\"10.1.1\"], \"jsf\": [\"209\"]}."
         },
         "hanCodingStandards.maxFilesPerFolderCheck": {

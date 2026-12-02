@@ -10,8 +10,16 @@ rule number as a clickable code. Hover a flagged line for the rule headline and 
 light-bulb offers "Open rule in the standard document" and "Hide rule in this workspace".
 The status bar shows which standards are on and the number of findings; click it to switch.
 
-Both checkers are regex-based teaching tools (no type or data-flow analysis). Treat a finding as
-a question to ask about the code, not as a verdict.
+## Disclaimer
+
+**Educational case study only, not for commercial use.** This extension and the two checkers were
+written for the HAN Programming 6 workshop to show how coding standards work and how a rule-based
+checker is built (strategy pattern, SOLID). They are regex-based teaching tools without type or
+data-flow analysis: they miss violations and occasionally report false ones. They are **not** a
+compliance tool and give no evidence of MISRA or JSF conformance. For real projects use a
+qualified tool (for example LDRA, Helix QAC, Parasoft, Axivion, or at least clang-tidy and
+cppcheck with a reviewed configuration). Treat every finding as a question to ask about the code,
+not as a verdict. License: see `LICENSE` (educational use, no commercial use).
 
 ## Install
 

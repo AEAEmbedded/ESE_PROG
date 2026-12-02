@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """
+Educational case study for the HAN Programming 6 workshop; not for commercial use and not a
+compliance tool (see ../../vscode-extension/LICENSE).
+
 MISRA C++ 2023 Complete Checker - 95%+ Coverage Implementation
 ================================================================
 

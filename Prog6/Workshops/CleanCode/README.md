@@ -12,6 +12,11 @@ This workshop teaches you how to write clean, maintainable, and safe C++ code fo
 
 This is workshop 4 of Programming 6 (period 2, 2026-2027), after CMake, Unit Testing and Commenting and before Patterns & Architecture and Zephyr.
 
+> **Disclaimer.** The checkers in this workshop (`MisraChecker/`, `SmellScanner/`, `JSF/jsf_av_checker.py`
+> and the VS Code extension) are an educational case study and are not for commercial use. They are
+> regex-based approximations without type or data-flow analysis, not compliance tools, and give no
+> evidence of MISRA or JSF conformance. See `vscode-extension/LICENSE`.
+
 ---
 
 ## 📦 Repository

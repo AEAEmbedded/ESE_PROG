@@ -1,5 +1,7 @@
 # MISRA C++:2023 Checker (teaching tool)
 
+> Educational case study, not for commercial use and not a compliance tool. See `../../vscode-extension/LICENSE`.
+
 `misra_cpp_checker_complete.py` is a single-file, pattern-based checker for MISRA C++:2023.
 It needs only Python 3.8+ and the standard library. The rule database (`misra_rules.txt`:
 rule id, category, headline) is loaded from this directory, so the script works from any

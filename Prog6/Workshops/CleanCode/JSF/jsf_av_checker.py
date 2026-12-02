@@ -3,6 +3,9 @@
 JSF AV C++ Coding Standards checker (teaching tool)
 ===================================================
 
+Educational case study for the HAN Programming 6 workshop; not for commercial use and not a
+compliance tool (see ../vscode-extension/LICENSE).
+
 Pattern-based checker for a subset of the Joint Strike Fighter Air Vehicle C++ Coding
 Standards (Lockheed Martin, Doc. 2RDU00001 Rev C, December 2005). The rule texts and the
 rule type (shall / will / should) are read from JSF-AV-rules.md in this directory, so the
