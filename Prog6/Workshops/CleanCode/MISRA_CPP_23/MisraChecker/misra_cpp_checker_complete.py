@@ -651,7 +651,7 @@ class Chapter6Checker(RuleChecker):
                     in_function = False
 
             if not in_function and brace_depth == 0:
-                if re.search(r'^\s*(int|float|double|char|bool)\s+\w+', line):
+                if re.search(r'^\s*(int|float|double|char|bool)\s+\w+', line) and '(' not in line:
                     if 'const' not in line and 'extern' not in line:
                         rule = self.rule_db.get_or_create_rule(
                             "6.7.2", Priority.REQUIRED, "Global variables shall not be used", "4.6")
@@ -776,9 +776,13 @@ class Chapter7Checker(RuleChecker):
 
     def check_pointer_conversions(self, file_path: str, lines: List[str]):
         """Rules 7.11.2, 7.11.3: Pointer conversions"""
+        arrays = set()
+        for line in lines:
+            for m in re.finditer(r'\b\w+\s+(\w+)\s*\[[^\]]*\]\s*(?:=|;|,|\))', line):
+                arrays.add(m.group(1))
         for i, line in enumerate(lines, 1):
-            # Array decay to pointer in function call
-            if re.search(r'\w+\(\w+\)', line) and '[' in line:
+            # A declared C array passed by name to a function decays to a pointer
+            if any(re.search(r'(?<!sizeof)\b\w+\s*\((?:[^()]*,\s*)?' + re.escape(a) + r'\s*[,)]', line) for a in arrays):
                 rule = self.rule_db.get_or_create_rule(
                     "7.11.2", Priority.REQUIRED, "Arrays shall not decay to pointers", "4.7")
                 self.add_violation_with_rule(
@@ -914,7 +918,7 @@ class Chapter8Checker(RuleChecker):
                 )
 
             # Rule 8.3.2: No unary plus
-            if re.search(r'\+\s*\w+', line) and not re.search(r'\w+\s*\+\s*\w+', line):
+            if re.search(r'(?:[=(,]|\breturn)\s*\+(?![+=])\s*\w', line):
                 rule = self.rule_db.get_or_create_rule(
                     "8.3.2", Priority.ADVISORY, "Unary plus should not be used", "4.8")
                 self.add_violation_with_rule(
@@ -973,7 +977,14 @@ class Chapter8Checker(RuleChecker):
 
     def check_comma_operator(self, file_path: str, lines: List[str]):
         """Rule 8.19.1: Comma operator should not be used"""
+        prev_end = ';'
         for i, line in enumerate(lines, 1):
+            starts_statement = prev_end in ';{}:'
+            stripped = line.strip()
+            if stripped:
+                prev_end = stripped[-1]
+            if not starts_statement:
+                continue
             # Strip everything inside (), [], {} and <> so argument lists and initialisers do not count
             code = re.sub(r'//.*$', '', line)
             prev = None
@@ -1334,7 +1345,7 @@ class Chapter12Checker(RuleChecker):
         """Rules 12.2.x: Bitfields"""
         for i, line in enumerate(lines, 1):
             # Rule 12.2.1: Bitfields should not be declared
-            if re.search(r':\s*\d+\s*;', line):
+            if re.search(r'^\s*(?:unsigned\s+|signed\s+)?\w+\s+\w+\s*:\s*\d+\s*;', line) and '?' not in line:
                 rule = self.rule_db.get_or_create_rule(
                     "12.2.1", Priority.ADVISORY, "Bitfields should not be declared", "4.12")
                 self.add_violation_with_rule(

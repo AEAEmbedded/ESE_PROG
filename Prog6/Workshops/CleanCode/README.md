@@ -75,7 +75,8 @@ CleanCode/
     ├── MISRA Rules/            # MISRA C++ 2023 reference
     │   └── MISRA_CPP_2023.md
     ├── Example/                # Example code with violations
-    │   └── our_wonderful_code.cpp
+    │   ├── our_wonderful_code.cpp
+    │   └── serialisation.cpp   # reinterpret_cast vs memcpy vs std::bit_cast (JSF 182 / MISRA 8.2.5)
     ├── MoreCode/               # Additional practice examples
     │   ├── rgtData/
     │   ├── algemeen/
@@ -285,6 +286,8 @@ MISRA is the standard you will meet most often in automotive and medical work, b
 | **C++ Core Guidelines** | Stroustrup & Sutter, ISO C++ | ✅ [Online](https://isocpp.github.io/CppCoreGuidelines/) | Modern C++ (C++17/20) best practices; many checks are available in clang-tidy (`cppcoreguidelines-*`). |
 
 **Why JSF is worth a look:** it is the one safety-critical standard you can actually read in full for free. Pick a JSF rule (for example AV Rule 1, "Any one function (or method) will contain no more than 200 logical source lines of code"), find the matching MISRA C++:2023 rule, and compare the rationale. The full text is in this repository as [`JSF/JSF-AV-rules.md`](JSF/JSF-AV-rules.md) (one heading per rule, so "AV Rule 71" is searchable) next to the PDF.
+
+**Teacher notes:** [`JSF/JSF_FINDINGS_MoreCode.md`](JSF/JSF_FINDINGS_MoreCode.md) lists the JSF findings in `MoreCode/` that are worth class time, and a table of where JSF and MISRA C++:2023 disagree.
 
 **JSF checker:** `JSF/jsf_av_checker.py` is the JSF counterpart of the MISRA checker: a regex tool that implements about 80 of the 221 rules and quotes the rule text from the Markdown. Several JSF rules go the other way than MISRA C++:2023, which makes a nice discussion (AV Rule 175 wants `0` instead of `NULL`, MISRA wants `nullptr`; AV Rule 208 forbids exceptions; AV Rule 209 forbids `int`, `float` and `double` in favour of sized typedefs; AV Rule 126 forbids `/* */` comments).
 

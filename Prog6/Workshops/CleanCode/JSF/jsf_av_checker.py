@@ -381,8 +381,12 @@ class JsfChecker:
         switch_info: Dict[int, Dict] = {}
         in_case: Optional[Tuple[int, bool, bool]] = None  # (case line, has statements, last was terminator)
         if_chain: Optional[Dict] = None
+        prev_end = ';'
         for i, line in enumerate(self.code, 1):
             s = line.strip()
+            starts_statement = prev_end in ';{}:'
+            if s:
+                prev_end = s[-1]
             # AV Rule 59: braces around bodies
             m = re.match(r'^(if|else\s+if|while|for)\b\s*\((.*)$', s)
             if m and m.group(2).count('(') + 1 == m.group(2).count(')'):
@@ -428,7 +432,7 @@ class JsfChecker:
             while prev != code:
                 prev = code
                 code = re.sub(r'\([^()]*\)|\[[^\[\]]*\]|\{[^{}]*\}|<[^<>;]*>', '', code)
-            if re.search(r'[\w\)\]]\s*,\s*[\w\(]', code) and not s.startswith('for') and \
+            if starts_statement and re.search(r'[\w\)\]]\s*,\s*[\w\(]', code) and not s.startswith('for') and \
                     not re.match(r'(?:const\s+|static\s+)*[\w:]+(?:\s*[*&]+)?\s+\w+\s*(?:=|,|;)', code) and \
                     not re.match(r'(?:case|enum|return|using|template|typedef|#|class|struct|friend|public|private|protected)\b', code) \
                     and ':' not in code:
