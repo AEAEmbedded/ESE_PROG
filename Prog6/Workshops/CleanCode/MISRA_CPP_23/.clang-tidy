@@ -1,0 +1,19 @@
+# clang-tidy configuration for the Clean Code workshop.
+# Used automatically when you run clang-tidy from this directory or below:
+#   clang-tidy Example/our_wonderful_code.cpp -- -std=c++17
+# Note: clang-tidy compiles the file first; "void main()" is a hard error and must be
+# fixed before the checks below run.
+Checks: >
+  -*,
+  bugprone-*,
+  cert-*,
+  cppcoreguidelines-*,
+  misc-*,
+  modernize-*,
+  readability-*,
+  -modernize-use-trailing-return-type,
+  -readability-identifier-length,
+  -readability-magic-numbers,
+  -cppcoreguidelines-avoid-magic-numbers
+HeaderFilterRegex: '.*'
+FormatStyle: none

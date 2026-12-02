@@ -60,6 +60,11 @@ CleanCode/
 │   ├── Workshop Clean Code 2026.key   # Keynote (macOS)
 │   ├── Workshop Clean Code 2026.pdf   # PDF (universal)
 │   └── Workshop Clean Code 2026.pptx  # PowerPoint (Windows)
+├── JSF/                        # JSF AV C++ Coding Standards (Lockheed Martin, 2005)
+│   ├── JSF-AV-rules.pdf        # The public PDF
+│   ├── JSF-AV-rules.md         # Same text as Markdown (one heading per AV Rule)
+│   ├── convert_pdf_to_md.py    # Regenerates the Markdown from the PDF (needs pdftotext)
+│   └── jsf_av_checker.py       # Pattern-based checker for ~80 JSF rules
 └── MISRA_CPP_23/               # Workshop materials
     ├── MISRA Rules/            # MISRA C++ 2023 reference
     │   └── MISRA_CPP_2023.md
@@ -219,6 +224,35 @@ python3 scan_configurable.py MoreCode/ -o misra_report.md
 python3 scan_all_and_summarize.py MoreCode/
 ```
 
+### Static Analysis with cppcheck and clang-tidy
+
+The slides also use two real static analyzers. Install them once (`brew install cppcheck llvm`
+on macOS, `sudo apt install cppcheck clang-tidy` on Debian/Ubuntu; on Windows use the LLVM
+installer and the cppcheck installer).
+
+```bash
+cd MISRA_CPP_23
+
+# cppcheck: finds the missing destructor / copy constructor / operator= (rule of three),
+# the non-explicit constructor and the dead store to 'result'
+cppcheck --enable=all --std=c++17 --suppress=missingIncludeSystem Example/our_wonderful_code.cpp
+
+# cppcheck on a whole tree; give it the include directories
+cppcheck --enable=warning,style,performance,portability --std=c++17 \
+         -I MoreCode/algemeen/h -I MoreCode/rgtData/h MoreCode/
+
+# clang-tidy: the .clang-tidy file in this directory selects the C++ Core Guidelines,
+# bugprone, cert, misc, modernize and readability checks
+clang-tidy Example/our_wonderful_code.cpp -- -std=c++17
+```
+
+clang-tidy compiles the file before it checks it, so on the unmodified example it stops at
+`void main()` with a compiler error. That is the point: fix `main` first, run again, and you get
+about a dozen findings (macro instead of `constexpr`, member not initialized in the initializer
+list, raw owning pointer, pointer arithmetic, `goto`, uninitialized `result`, missing braces).
+Compare these with the MISRA checker output: different tool, different rule set, largely the same
+underlying problems.
+
 : Other C++ Coding Standards
 
 MISRA is the standard you will meet most often in automotive and medical work, but it is not the only one, and the MISRA documents themselves are not free. It helps to know the alternatives:
@@ -230,7 +264,25 @@ MISRA is the standard you will meet most often in automotive and medical work, b
 | **SEI CERT C++** | Carnegie Mellon Software Engineering Institute | ✅ [Online](https://wiki.sei.cmu.edu/confluence/pages/viewpage.action?pageId=88046682) | Security-oriented: undefined behaviour, memory safety, concurrency. |
 | **C++ Core Guidelines** | Stroustrup & Sutter, ISO C++ | ✅ [Online](https://isocpp.github.io/CppCoreGuidelines/) | Modern C++ (C++17/20) best practices; many checks are available in clang-tidy (`cppcoreguidelines-*`). |
 
-**Why JSF is worth a look:** it is the one safety-critical standard you can actually read in full for free. Pick a JSF rule (for example AV Rule 1, "Any one function (or method) will contain no more than 200 logical source lines of code"), find the matching MISRA C++:2023 rule, and compare the rationale.
+**Why JSF is worth a look:** it is the one safety-critical standard you can actually read in full for free. Pick a JSF rule (for example AV Rule 1, "Any one function (or method) will contain no more than 200 logical source lines of code"), find the matching MISRA C++:2023 rule, and compare the rationale. The full text is in this repository as [`JSF/JSF-AV-rules.md`](JSF/JSF-AV-rules.md) (one heading per rule, so "AV Rule 71" is searchable) next to the PDF.
+
+**JSF checker:** `JSF/jsf_av_checker.py` is the JSF counterpart of the MISRA checker: a regex tool that implements about 80 of the 221 rules and quotes the rule text from the Markdown. Several JSF rules go the other way than MISRA C++:2023, which makes a nice discussion (AV Rule 175 wants `0` instead of `NULL`, MISRA wants `nullptr`; AV Rule 208 forbids exceptions; AV Rule 209 forbids `int`, `float` and `double` in favour of sized typedefs; AV Rule 126 forbids `/* */` comments).
+
+```bash
+cd MISRA_CPP_23
+
+# One file, every finding with the rule text
+python3 ../JSF/jsf_av_checker.py Example/our_wonderful_code.cpp -v
+
+# A directory; --skip-style drops the section 4.9 rules (naming, brace placement, tabs, line length),
+# which otherwise dominate any code that was not written to JSF style
+python3 ../JSF/jsf_av_checker.py MoreCode/ --skip-style
+
+# Only the mandatory, verified rules; or specific rules; or the list of implemented rules
+python3 ../JSF/jsf_av_checker.py MoreCode/ --type shall
+python3 ../JSF/jsf_av_checker.py MoreCode/ -v --rules 59,189,208
+python3 ../JSF/jsf_av_checker.py --list
+```
 
 ---
 

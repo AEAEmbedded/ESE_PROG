@@ -258,9 +258,9 @@ class Chapter0Checker(RuleChecker):
         for i, line in enumerate(lines, 1):
             if i < len(lines):
                 # Code after return
-                if re.search(r'\breturn\b', line):
+                if re.search(r'^\s*return\b', line) and not re.search(r'\b(?:if|else|case|default)\b|\?', line):
                     next_line = lines[i].strip() if i < len(lines) else ""
-                    if next_line and not next_line.startswith('}') and not next_line.startswith('//'):
+                    if next_line and not re.match(r'[}#]|//|case\b|default\b|else\b', next_line):
                         rule = self.rule_db.get_or_create_rule(
                             "0.0.1", Priority.REQUIRED, "No unreachable statements", "4.0")
                         self.add_violation_with_rule(
@@ -299,12 +299,40 @@ class Chapter0Checker(RuleChecker):
                                 f"Variable '{var_name}' assigned but overwritten before use"
                             )
 
+    @staticmethod
+    def _collect_return_kinds(file_path: str, lines: List[str]) -> Dict[str, str]:
+        """Map function name -> 'void' | 'value' from declarations in this file and its local includes"""
+        kinds: Dict[str, str] = {}
+        sources = [lines]
+        base = Path(file_path).resolve().parent
+        for line in lines:
+            inc = re.match(r'\s*#\s*include\s*"([^"]+)"', line)
+            if not inc:
+                continue
+            for candidate in (base / inc.group(1), base / 'h' / inc.group(1), base.parent / inc.group(1)):
+                if candidate.is_file():
+                    try:
+                        sources.append(candidate.read_text(encoding='utf-8', errors='ignore').splitlines())
+                    except OSError:
+                        pass
+                    break
+        decl = re.compile(r'^\s*(?:(?:static|inline|virtual|explicit|constexpr|friend)\s+)*'
+                          r'(void|[A-Za-z_][\w:<>]*(?:\s*[*&]+)?)\s+(?:\w+::)?(\w+)\s*\(')
+        keywords = {'if', 'for', 'while', 'switch', 'return', 'else', 'case', 'new', 'delete', 'throw'}
+        for src in sources:
+            for line in src:
+                m = decl.match(line)
+                if m and m.group(2) not in keywords and m.group(1) not in keywords:
+                    kinds[m.group(2)] = 'void' if m.group(1) == 'void' else 'value'
+        return kinds
+
     def check_return_value_usage(self, file_path: str, lines: List[str]):
         """Rule 0.1.2: Function return value shall be used"""
+        kinds = self._collect_return_kinds(file_path, lines)
         for i, line in enumerate(lines, 1):
-            # Function call that returns value but not used
-            if re.search(r'^\s*\w+\([^)]*\)\s*;', line):
-                # Exclude void functions (hard to detect, approximate)
+            # Bare call statement; only flag when we know the function returns a value
+            call = re.match(r'^\s*(\w+)\s*\([^)]*\)\s*;', line)
+            if call and kinds.get(call.group(1)) == 'value':
                 if not any(kw in line for kw in ['void', 'delete', 'free', 'assert']):
                     rule = self.rule_db.get_or_create_rule(
                         "0.1.2", Priority.REQUIRED, "Function return value shall be used", "4.0")
@@ -397,9 +425,17 @@ class Chapter4Checker(RuleChecker):
     def check_sequencing_violations(self, file_path: str, lines: List[str]):
         """Rule 4.6.1: Operations on memory location shall be sequenced"""
         for i, line in enumerate(lines, 1):
-            # Check for multiple writes to same variable
-            var_modifications = re.findall(r'(\w+)\s*(?:=|\+\+|--)', line)
-            if len(var_modifications) != len(set(var_modifications)):
+            # A for-header holds several statements; evaluate statements one by one and
+            # do not count comparison operators (==, <=, >=, !=) as writes
+            code = re.sub(r'//.*$', '', line)
+            code = re.sub(r'\bfor\s*\(.*?\)', '', code)
+            flagged = False
+            for stmt in code.split(';'):
+                mods = re.findall(r'(\w+)\s*(?:\+\+|--|(?<![=!<>+\-*/%&|^])=(?!=))', stmt)
+                mods += re.findall(r'(?:\+\+|--)\s*(\w+)', stmt)
+                if len(mods) != len(set(mods)):
+                    flagged = True
+            if flagged:
                 rule = self.rule_db.get_or_create_rule(
                     "4.6.1", Priority.REQUIRED, "Operations shall be sequenced appropriately", "4.6")
                 self.add_violation_with_rule(
@@ -506,15 +542,25 @@ class Chapter6Checker(RuleChecker):
 
     def check_ambiguous_declarations(self, file_path: str, lines: List[str]):
         """Rule 6.0.1: Declarations shall not be visually ambiguous"""
+        depth = 0
+        class_depths = []
         for i, line in enumerate(lines, 1):
-            # Check for declarations that look like function calls
-            if re.search(r'\b\w+\s+\w+\s*\([^)]*\)\s*;', line):
+            if re.search(r'\b(?:class|struct)\s+\w+', line) and ';' not in line:
+                class_depths.append(depth)
+            in_class_body = bool(class_depths) and depth == class_depths[-1] + 1
+            # "T x();" or "T x(U());" can be read as a function declaration; "T x(arg);" cannot.
+            # Only meaningful inside a function body; at class/file scope it is a plain declaration.
+            if depth > 0 and not in_class_body and re.search(
+                    r'\b(?!return\b|void\b)\w+\s+\w+\s*\(\s*(?:\)|[^)]*\(\s*\)[^)]*\))\s*;', line):
                 rule = self.rule_db.get_or_create_rule(
                     "6.0.1", Priority.REQUIRED, "Declarations shall not be ambiguous", "4.6")
                 self.add_violation_with_rule(
                     rule, file_path, i, line,
                     "Declaration may be ambiguous (most vexing parse)"
                 )
+            depth += line.count('{') - line.count('}')
+            while class_depths and depth <= class_depths[-1]:
+                class_depths.pop()
 
     def check_main_function(self, file_path: str, lines: List[str]):
         """Rule 6.0.4: main shall not be used for other functions"""
@@ -555,9 +601,12 @@ class Chapter6Checker(RuleChecker):
 
     def check_linkage(self, file_path: str, lines: List[str]):
         """Rules 6.5.x: Linkage specification"""
+        depth = 0
         for i, line in enumerate(lines, 1):
-            # Rule 6.5.2: Internal linkage should be specified
-            if re.search(r'^\s*\w+\s+\w+\s*\([^)]*\)\s*\{', line):
+            # Rule 6.5.2: Internal linkage should be specified (free functions at file scope only;
+            # member functions and main are not candidates)
+            m = re.search(r'^\s*\w+\s+(\w+)\s*\([^)]*\)\s*\{', line)
+            if m and depth == 0 and m.group(1) != 'main':
                 if 'static' not in line and 'inline' not in line:
                     rule = self.rule_db.get_or_create_rule(
                         "6.5.2", Priority.ADVISORY, "Internal linkage should be specified", "4.6")
@@ -565,6 +614,7 @@ class Chapter6Checker(RuleChecker):
                         rule, file_path, i, line,
                         "Function should be static or inline if not external"
                     )
+            depth += line.count('{') - line.count('}')
 
     def check_static_locals(self, file_path: str, lines: List[str]):
         """Rule 6.7.1: Local variables shall not have static storage"""
@@ -712,12 +762,12 @@ class Chapter7Checker(RuleChecker):
             else:
                 code_part = line
 
-            if re.search(r'\bNULL\b', code_part) or re.search(r'\b0\s*(?=[,;)])', code_part):
+            if re.search(r'\bNULL\b', code_part) and not code_part.lstrip().startswith('#'):
                 rule = self.rule_db.get_or_create_rule(
                     "7.11.1", Priority.REQUIRED, "Use nullptr not NULL", "4.7")
                 self.add_violation_with_rule(
                     rule, file_path, i, line,
-                    "Use nullptr instead of NULL or 0 for null pointers"
+                    "Use nullptr instead of NULL for null pointers"
                 )
 
     def check_pointer_conversions(self, file_path: str, lines: List[str]):
@@ -783,7 +833,18 @@ class Chapter8Checker(RuleChecker):
         """Rules 8.2.x: Cast operations"""
         for i, line in enumerate(lines, 1):
             # Rule 8.2.2: No C-style casts
-            if re.search(r'\([A-Z]\w+\s*\*?\s*\)', line):
+            is_cast = False
+            for m in re.finditer(r'\(\s*(?:const\s+)?(?:unsigned\s+|signed\s+)?[A-Za-z_]\w*(?:\s*\*+|\s*&)?\s*\)\s*(?=[\w(&*-])', line):
+                before = line[:m.start()]
+                # preceded by an identifier or ')' -> function call / grouping; by a keyword -> condition
+                if re.search(r'(?:\w|\))\s*$', before):
+                    continue
+                if re.search(r'\b(?:if|while|for|switch|return|sizeof|catch)\s*$', before):
+                    continue
+                if re.search(r'\boperator\b', before) or re.match(r'\s*const\s*[;{=]', line[m.end():]):
+                    continue
+                is_cast = True
+            if is_cast:
                 if not any(cast in line for cast in ['static_cast', 'dynamic_cast', 'const_cast', 'reinterpret_cast']):
                     rule = self.rule_db.get_or_create_rule(
                         "8.2.2", Priority.REQUIRED, "No C-style casts", "4.8")
@@ -812,23 +873,29 @@ class Chapter8Checker(RuleChecker):
 
     def check_recursion(self, file_path: str, lines: List[str]):
         """Rule 8.2.10: No recursion"""
-        function_calls = {}
+        keywords = {'if', 'for', 'while', 'switch', 'catch', 'else', 'return', 'sizeof', 'do'}
         current_function = None
+        func_depth = 0
+        depth = 0
 
         for i, line in enumerate(lines, 1):
-            func_def = re.search(r'\b(\w+)\s*\([^)]*\)\s*\{', line)
-            if func_def:
+            code = re.sub(r'//.*$', '', line)
+            func_def = re.search(r'\b(\w+)\s*\([^)]*\)\s*(?:const\s*)?\{', code)
+            if func_def and func_def.group(1) not in keywords and current_function is None:
                 current_function = func_def.group(1)
-
-            if current_function:
-                func_call = re.search(r'\b(\w+)\s*\(', line)
-                if func_call and func_call.group(1) == current_function:
+                func_depth = depth
+            elif current_function:
+                func_call = re.search(r'(?<![\w.>:])' + re.escape(current_function) + r'\s*\(', code)
+                if func_call:
                     rule = self.rule_db.get_or_create_rule(
                         "8.2.10", Priority.REQUIRED, "No recursion", "4.8")
                     self.add_violation_with_rule(
                         rule, file_path, i, line,
                         f"Function '{current_function}' calls itself recursively"
                     )
+            depth += code.count('{') - code.count('}')
+            if current_function is not None and depth <= func_depth:
+                current_function = None
 
     def check_unary_operators(self, file_path: str, lines: List[str]):
         """Rules 8.3.x: Unary operators"""
@@ -855,7 +922,7 @@ class Chapter8Checker(RuleChecker):
         """Rules 8.7.x, 8.9.1: Pointer arithmetic"""
         for i, line in enumerate(lines, 1):
             # Rule 8.7.1: Pointer arithmetic shall not form invalid pointer
-            if re.search(r'\w+\s*[+\-]\s*\d+', line) and '*' in line:
+            if re.search(r'\*\s*\(\s*\w+\s*[+\-]\s*\d+\s*\)|\w*(?:ptr|Ptr|PTR)\w*\s*[+\-]\s*\d+|\w+\s*[+\-]\s*\d+\s*\)\s*->', line):
                 rule = self.rule_db.get_or_create_rule(
                     "8.7.1", Priority.REQUIRED, "Pointer arithmetic shall be valid", "4.8")
                 self.add_violation_with_rule(
@@ -864,7 +931,11 @@ class Chapter8Checker(RuleChecker):
                 )
 
             # Rule 8.9.1: Relational operators on pointers
-            if re.search(r'\w+\s*[<>]=?\s*\w+', line) and ('*' in line or 'ptr' in line.lower()):
+            code = re.sub(r'//.*$', '', line)
+            code = re.sub(r'\b\w+\s*<[^<>;]*>', '', code)      # drop template argument lists
+            ptr_operand = r'(?:\*\s*\w+|\w*(?:ptr|Ptr|PTR)\w*|\w+\s*->\s*\w+)'
+            relational = r'(?<![<>=!])\s*[<>]=?\s*(?![<>=])'
+            if re.search(ptr_operand + relational + r'\w', code) or re.search(r'\w' + relational + ptr_operand, code):
                 rule = self.rule_db.get_or_create_rule(
                     "8.9.1", Priority.REQUIRED, "Pointer comparison only within array", "4.8")
                 self.add_violation_with_rule(
@@ -899,8 +970,16 @@ class Chapter8Checker(RuleChecker):
     def check_comma_operator(self, file_path: str, lines: List[str]):
         """Rule 8.19.1: Comma operator should not be used"""
         for i, line in enumerate(lines, 1):
-            # Check for comma operator (not in function args or declarations)
-            if re.search(r'\w+\s*,\s*\w+\s*[;)]', line) and 'for' not in line:
+            # Strip everything inside (), [], {} and <> so argument lists and initialisers do not count
+            code = re.sub(r'//.*$', '', line)
+            prev = None
+            while prev != code:
+                prev = code
+                code = re.sub(r'\([^()]*\)|\[[^\[\]]*\]|\{[^{}]*\}|<[^<>;]*>', '', code)
+            is_declaration = re.match(r'\s*(?:const\s+|static\s+|constexpr\s+)*[A-Za-z_][\w:]*(?:\s*[*&]+)?\s+\w+\s*(?:=|,|;)', code)
+            if re.search(r'[\w\)\]]\s*,\s*[\w\(]', code) and 'for' not in line and not is_declaration \
+                    and not re.match(r'\s*(?:case|enum|return|using|template|typedef)\b', code) \
+                    and ':' not in code and '#' not in code:
                 rule = self.rule_db.get_or_create_rule(
                     "8.19.1", Priority.ADVISORY, "Comma operator should not be used", "4.8")
                 self.add_violation_with_rule(
@@ -962,16 +1041,17 @@ class Chapter9Checker(RuleChecker):
                 in_if_chain = True
                 if_start = i
                 has_else = False
+                has_else_if = False
 
             if in_if_chain:
                 if 'else if' in line:
-                    pass  # Continue chain
+                    has_else_if = True  # Continue chain
                 elif re.search(r'\belse\s*\{', line):
                     has_else = True
                     in_if_chain = False
                 elif in_if_chain and '}' in line and i > if_start:
-                    # Check next line for else
-                    if i < len(lines) and 'else' not in lines[i]:
+                    # Only an if / else if chain needs a terminating else (MISRA 9.4.1)
+                    if has_else_if and i < len(lines) and 'else' not in lines[i]:
                         rule = self.rule_db.get_or_create_rule(
                             "9.4.1", Priority.REQUIRED, "if-else shall end with else", "4.9")
                         self.add_violation_with_rule(
@@ -1109,9 +1189,13 @@ class Chapter10Checker(RuleChecker):
     def check_const_parameters(self, file_path: str, lines: List[str]):
         """Rule 10.1.1: Pointer/reference parameters should be const"""
         for i, line in enumerate(lines, 1):
-            # Check for non-const pointer/reference parameters
-            if re.search(r'\w+\s*\*\s*\w+\)', line) or re.search(r'\w+\s*&\s*\w+\)', line):
-                if 'const' not in line:
+            # Check for non-const pointer/reference parameters in a function signature
+            sig = re.match(r'^\s*(?:[\w:<>~]+\s+)+[\w:~]+\s*\((.*)\)\s*(?:const)?\s*(?:;|\{|$)', line)
+            params = [prm.strip() for prm in sig.group(1).split(',')] if sig else []
+            if any(re.fullmatch(r'\w+', prm) or re.search(r'[+\-/]|\d$|\(', prm) for prm in params):
+                params = []  # object construction / function call, not a declaration
+            if any(re.search(r'[*&]\s*\w+\s*$', prm) and 'const' not in prm for prm in params):
+                if True:
                     rule = self.rule_db.get_or_create_rule(
                         "10.1.1", Priority.ADVISORY, "Pointer parameters should be const", "4.10")
                     self.add_violation_with_rule(
@@ -1219,7 +1303,7 @@ class Chapter11Checker(RuleChecker):
         for i, line in enumerate(lines, 1):
             # Rule 11.6.1: All variables should be initialized
             if re.search(r'\b(int|float|double|char|bool)\s+(\w+)\s*;', line):
-                if 'extern' not in line:
+                if 'extern' not in line and 'typedef' not in line and 'using' not in line:
                     rule = self.rule_db.get_or_create_rule(
                         "11.6.1", Priority.ADVISORY, "Variables should be initialized", "4.11")
                     var_name = re.search(r'\b(int|float|double|char|bool)\s+(\w+)', line).group(2)
@@ -1321,11 +1405,14 @@ class Chapter14Checker(RuleChecker):
         """Rule 14.1.1: Data members should be private"""
         in_class = False
         in_public = False
+        depth = 0
+        class_depth = 0
 
         for i, line in enumerate(lines, 1):
-            if 'class' in line:
+            if re.search(r'\b(class|struct)\s+\w+', line) and ';' not in line:
                 in_class = True
-                in_public = False
+                in_public = 'struct' in line
+                class_depth = depth
 
             if in_class:
                 if 'public:' in line:
@@ -1333,14 +1420,15 @@ class Chapter14Checker(RuleChecker):
                 elif 'private:' in line or 'protected:' in line:
                     in_public = False
 
-                # Check for public data members
-                if in_public and re.search(r'\b(int|float|double|std::\w+)\s+\w+\s*;', line):
+                # Check for public data members (directly in the class body, not in a method body)
+                if in_public and depth == class_depth + 1 and re.search(r'\b(int|float|double|std::\w+)\s+\w+\s*;', line):
                     rule = self.rule_db.get_or_create_rule(
                         "14.1.1", Priority.ADVISORY, "Data members should be private", "4.14")
                     self.add_violation_with_rule(
                         rule, file_path, i, line,
                         "Public data member violates encapsulation"
                     )
+            depth += line.count('{') - line.count('}')
 
             if in_class and '};' in line:
                 in_class = False
@@ -1400,9 +1488,14 @@ class Chapter15Checker(RuleChecker):
 
     def check_constructors(self, file_path: str, lines: List[str]):
         """Rules 15.1.x: Constructors"""
+        class_name = None
         for i, line in enumerate(lines, 1):
+            cls = re.search(r'\b(?:class|struct)\s+(\w+)', line)
+            if cls and ';' not in line:
+                class_name = cls.group(1)
             # Rule 15.1.3: Single-argument constructors should be explicit
-            if re.search(r'\b\w+\s*\(\s*\w+\s+\w+\s*\)', line):
+            ctor = re.search(r'^\s*(?:explicit\s+)?(\w+)\s*\(\s*(?:const\s+)?[\w:<>]+\s*[&*]?\s*\w+\s*\)', line)
+            if ctor and class_name and ctor.group(1) == class_name:
                 if 'explicit' not in line and ',' not in line:
                     rule = self.rule_db.get_or_create_rule(
                         "15.1.3", Priority.REQUIRED, "Single-arg constructor explicit", "4.15")
@@ -1835,7 +1928,209 @@ class StandardLibraryChecker(RuleChecker):
 
 
 # ============================================================================
-# MAIN CHECKER ENGINE
+# HEURISTIC CHECKS FOR RULES THAT STRICTLY NEED SEMANTIC ANALYSIS
+# (added November 2026 for the Prog 6 workshop; approximations, see --show-ignored)
+# ============================================================================
+
+class HeuristicChecker(RuleChecker):
+    """Approximations of four rules that a real tool checks with an AST or data-flow analysis.
+
+    They are deliberately conservative: a miss is acceptable, a false alarm is not.
+    """
+
+    LITERAL = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
+    ESCAPE = re.compile(r'\\(?:x[0-9A-Fa-f]+|[0-7]{1,3}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})')
+    MEMBER_SKIP = re.compile(r'^\s*(?:static|typedef|using|friend|enum|class|struct|template|virtual|'
+                             r'explicit|operator|return|public|private|protected)\b')
+
+    def check(self, file_path: str, lines: List[str]) -> List[Violation]:
+        self.violations = []
+        self.check_escape_termination(file_path, lines)
+        self.check_member_init_order(file_path, lines)
+        self.check_use_after_move(file_path, lines)
+        self.check_read_before_set(file_path, lines)
+        return self.violations
+
+    # ---- Rule 5.13.2 -------------------------------------------------------
+    def check_escape_termination(self, file_path: str, lines: List[str]):
+        """Rule 5.13.2: octal/hex escapes and UCNs shall be terminated (by another escape or the end
+        of the literal). "\\x41G" is ambiguous to a reader; "\\x41\\x47" and "\\x41" "G" are not."""
+        for i, line in enumerate(lines, 1):
+            for lit in self.LITERAL.finditer(line):
+                body = lit.group(0)[1:-1]
+                for esc in self.ESCAPE.finditer(body):
+                    rest = body[esc.end():]
+                    if rest and not rest.startswith('\\'):
+                        rule = self.rule_db.get_or_create_rule(
+                            "5.13.2", Priority.REQUIRED, "Escape sequences shall be terminated", "4.5")
+                        self.add_violation_with_rule(
+                            rule, file_path, i, line,
+                            f"Escape sequence '{esc.group(0)}' is followed by '{rest[0]}'; end the literal "
+                            f"or start another escape sequence after it (heuristic)")
+                        break
+
+    # ---- Rule 15.1.4 -------------------------------------------------------
+    @staticmethod
+    def _balanced_blocks_removed(text: str) -> str:
+        """Replace every balanced {...} block by ';' (keeps statement boundaries)"""
+        out, depth = [], 0
+        for ch in text:
+            if ch == '{':
+                depth += 1
+            elif ch == '}':
+                depth -= 1
+                if depth == 0:
+                    out.append(';')
+            elif depth == 0:
+                out.append(ch)
+        return ''.join(out)
+
+    def _class_member_orders(self, text: str) -> Dict[str, Dict[str, int]]:
+        """Map class name -> {member name: declaration index} for classes defined in text"""
+        orders: Dict[str, Dict[str, int]] = {}
+        for m in re.finditer(r'\b(?:class|struct)\s+(\w+)[^;{]*\{', text):
+            name = m.group(1)
+            start = m.end()
+            depth, pos = 1, start
+            while pos < len(text) and depth:
+                depth += {'{': 1, '}': -1}.get(text[pos], 0)
+                pos += 1
+            body = self._balanced_blocks_removed(text[start:pos - 1])
+            members: Dict[str, int] = {}
+            for stmt in body.split(';'):
+                stmt = re.sub(r'^\s*(?:public|private|protected)\s*:', '', stmt).strip()
+                if not stmt or '(' in stmt or self.MEMBER_SKIP.match(stmt):
+                    continue
+                decl = re.search(r'(\w+)\s*(?:\[[^\]]*\])?\s*(?:=.*)?$', stmt)
+                if decl and re.search(r'[\w>*&]\s+[*&]*\s*' + re.escape(decl.group(1)) + r'\b', stmt):
+                    members.setdefault(decl.group(1), len(members))
+            if members:
+                orders[name] = members
+        return orders
+
+    def check_member_init_order(self, file_path: str, lines: List[str]):
+        """Rule 15.1.4: members shall be initialized in declaration order (what -Wreorder tells you)"""
+        text = ''.join(lines)
+        orders = self._class_member_orders(text)
+        # also learn class layouts from local headers, for out-of-class constructors
+        base = Path(file_path).resolve().parent
+        for inc in re.finditer(r'#\s*include\s*"([^"]+)"', text):
+            for candidate in (base / inc.group(1), base / 'h' / inc.group(1), base.parent / inc.group(1)):
+                if candidate.is_file():
+                    try:
+                        for k, v in self._class_member_orders(
+                                candidate.read_text(encoding='utf-8', errors='ignore')).items():
+                            orders.setdefault(k, v)
+                    except OSError:
+                        pass
+                    break
+        if not orders:
+            return
+        ctor = re.compile(r'(?:(\w+)\s*::\s*)?(\w+)\s*\(((?:[^()]|\([^()]*\))*)\)\s*(?:noexcept\s*)?'
+                          r':\s*((?:[^{;]|\{[^{}]*\})*?)\s*\{')
+        for m in ctor.finditer(text):
+            cls = m.group(1) or m.group(2)
+            if m.group(2) != cls or cls not in orders:
+                continue
+            members = orders[cls]
+            init_names = []
+            item, depth = '', 0
+            for ch in m.group(4) + ',':
+                if ch in '({[':
+                    depth += 1
+                elif ch in ')}]':
+                    depth -= 1
+                if ch == ',' and depth == 0:
+                    n = re.match(r'\s*(\w+)\s*[({]', item)
+                    if n and n.group(1) in members:
+                        init_names.append(n.group(1))
+                    item = ''
+                else:
+                    item += ch
+            line_no = text.count('\n', 0, m.start()) + 1
+            for a, b in zip(init_names, init_names[1:]):
+                if members[a] > members[b]:
+                    rule = self.rule_db.get_or_create_rule(
+                        "15.1.4", Priority.ADVISORY, "Members shall be initialized in declaration order", "4.15")
+                    self.add_violation_with_rule(
+                        rule, file_path, line_no, lines[line_no - 1],
+                        f"'{a}' is initialized before '{b}' but declared after it; the compiler uses "
+                        f"declaration order, so the list is misleading (heuristic)")
+                    break
+
+    # ---- Rule 28.6.3 -------------------------------------------------------
+    def check_use_after_move(self, file_path: str, lines: List[str]):
+        """Rule 28.6.3: an object shall not be used while in a moved-from state (straight-line heuristic)"""
+        moved: Dict[str, int] = {}   # variable -> brace depth at the move
+        depth = 0
+        for i, line in enumerate(lines, 1):
+            for var in list(moved):
+                if depth < moved[var]:
+                    del moved[var]
+                    continue
+                code = re.sub(r'std::move\s*\(\s*' + re.escape(var) + r'\s*\)', '', line)
+                if not re.search(r'\b' + re.escape(var) + r'\b', code):
+                    continue
+                reinit = re.search(r'\b' + re.escape(var) + r'\s*(?:=(?!=)|\.(?:reset|clear|assign|emplace|push_back)\s*\(|'
+                                   r'\.swap\s*\()', code)
+                if reinit:
+                    del moved[var]
+                    continue
+                rule = self.rule_db.get_or_create_rule(
+                    "28.6.3", Priority.REQUIRED, "No use of a moved-from object", "4.28")
+                self.add_violation_with_rule(
+                    rule, file_path, i, line,
+                    f"'{var}' was passed to std::move earlier in this scope and is used again without "
+                    f"being reassigned (heuristic)")
+                del moved[var]
+            for mv in re.finditer(r'std::move\s*\(\s*(\w+)\s*\)', line):
+                if not re.match(r'\s*return\b', line) and not re.match(r'\s*' + mv.group(1) + r'\s*=', line):
+                    moved[mv.group(1)] = depth
+            depth += line.count('{') - line.count('}')
+
+    # ---- Rule 11.6.2 -------------------------------------------------------
+    def check_read_before_set(self, file_path: str, lines: List[str]):
+        """Rule 11.6.2: value shall not be read before it is set (first use of an uninitialized local)"""
+        pending: Dict[str, Tuple[int, int]] = {}   # var -> (declaration line, depth)
+        depth = 0
+        class_depths: List[int] = []
+        decl = re.compile(r'^\s*(?:(?:const|volatile|static|unsigned|signed|long|short)\s+)*'
+                          r'(?:int|float|double|char|bool|long|short|unsigned|size_t|u?int\d+_t|wchar_t)\s+'
+                          r'(\w+)\s*;')
+        for i, line in enumerate(lines, 1):
+            if re.search(r'\b(?:class|struct)\s+\w+', line) and ';' not in line:
+                class_depths.append(depth)
+            in_class_body = bool(class_depths) and depth == class_depths[-1] + 1
+            for var in list(pending):
+                if depth < pending[var][1]:
+                    del pending[var]
+                    continue
+                if not re.search(r'\b' + re.escape(var) + r'\b', line) or pending[var][0] == i:
+                    continue
+                written = re.search(r'(?:^|[;{]|\belse\b|\)|\bcase\b[^:]*:)\s*(?:\*\s*)?' + re.escape(var) +
+                                    r'\s*(?:\[[^\]]*\])?\s*(?:=(?!=)|\+=|-=|\*=|/=|%=|&=|\|=|\^=|<<=|>>=)', line)
+                ambiguous = re.search(r'&\s*' + re.escape(var) + r'\b|>>\s*' + re.escape(var) + r'\b|'
+                                      r'\w+\s*\([^)]*\b' + re.escape(var) + r'\b[^)]*\)', line)
+                if written or ambiguous:
+                    del pending[var]        # set, or passed to something that may set it
+                    continue
+                rule = self.rule_db.get_or_create_rule(
+                    "11.6.2", Priority.MANDATORY, "No read before set", "4.11")
+                self.add_violation_with_rule(
+                    rule, file_path, i, line,
+                    f"'{var}' (declared without initializer on line {pending[var][0]}) is read here before "
+                    f"any assignment in this scope (heuristic)")
+                del pending[var]
+            d = decl.match(line)
+            if d and depth > 0 and not in_class_body:
+                pending[d.group(1)] = (i, depth)
+            depth += line.count('{') - line.count('}')
+            while class_depths and depth <= class_depths[-1]:
+                class_depths.pop()
+
+
+# ============================================================================
+# MAIN CHECKER
 # ============================================================================
 
 class CompleteMISRAChecker:
@@ -1868,7 +2163,20 @@ class CompleteMISRAChecker:
             Chapter19Checker(self.rule_db),
             Chapter21Checker(self.rule_db),
             StandardLibraryChecker(self.rule_db),
+            HeuristicChecker(self.rule_db),
         ]
+
+    @staticmethod
+    def _strip_comments(raw_lines: List[str]) -> List[str]:
+        """Blank out // and /* */ comments while keeping line numbers identical"""
+        text = ''.join(raw_lines)
+        text = re.sub(r'/\*.*?\*/', lambda m: '\n' * m.group(0).count('\n'), text, flags=re.S)
+        text = re.sub(r'/\*.*\Z', lambda m: '\n' * m.group(0).count('\n'), text, flags=re.S)  # unterminated
+        text = re.sub(r'//[^\n]*', '', text)
+        lines = text.splitlines(keepends=True)
+        while len(lines) < len(raw_lines):
+            lines.append('\n')
+        return lines[:len(raw_lines)]
 
     def check_file(self, file_path: str, filters: Dict = None) -> List[Violation]:
         """Check a file against all rules"""
@@ -1876,10 +2184,14 @@ class CompleteMISRAChecker:
 
         try:
             with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
-                lines = f.readlines()
+                raw_lines = f.readlines()
+            lines = self._strip_comments(raw_lines)
 
             for checker in self.checkers:
                 violations.extend(checker.check(file_path, lines))
+            for v in violations:
+                if 1 <= v.line_number <= len(raw_lines):
+                    v.line_content = raw_lines[v.line_number - 1]
 
             if filters:
                 violations = self._apply_filters(violations, filters)
@@ -1953,41 +2265,43 @@ class CompleteMISRAChecker:
         unimplemented = [
             ("4.1.1", "C++17 conformance (documentation requirement)",
              "This is a documentation/process requirement, not a code-checkable rule. "
-             "Requires verification that the codebase follows ISO/IEC 14882:2017 standard."),
+             "Covered by: compiling with -std=c++17 -pedantic-errors (g++/clang++)."),
 
             ("6.2.3", "Source code uniqueness (system-level requirement)",
-             "Requires tracking symbol uniqueness across entire project and linked libraries. "
-             "Pattern matching cannot track linker-level symbol conflicts."),
+             "Requires tracking symbol uniqueness across the entire project and linked libraries. "
+             "Covered by: the linker (duplicate symbol errors) and clone detectors such as PMD CPD."),
 
-            ("5.13.2", "Universal character names (complex lexical analysis)",
-             "Requires full C++ lexer to properly parse universal character names (\\uXXXX). "
-             "Pattern matching cannot reliably distinguish UCNs in strings vs identifiers."),
-
-            ("8.2.6", "std::bit_cast detection (requires semantic analysis)",
-             "Requires type system analysis to detect std::bit_cast usage and validate type compatibility. "
-             "Pattern matching cannot verify template instantiation constraints."),
-
-            ("11.6.2", "Uninitialized read detection (requires data flow analysis)",
-             "Requires full data flow analysis to track variable initialization across all code paths. "
-             "Pattern matching cannot trace variable state through complex control flow."),
+            ("8.2.6", "std::bit_cast target type (requires semantic analysis)",
+             "Finding std::bit_cast is trivial; deciding whether the target type is allowed needs the "
+             "type system. Covered by: compiler diagnostics on the bit_cast constraints, clang-tidy."),
 
             ("13.1.2", "Virtual/non-virtual base mix (requires semantic analysis)",
-             "Requires full inheritance hierarchy analysis to detect mixing virtual and non-virtual bases. "
-             "Pattern matching cannot resolve inheritance relationships across translation units."),
-
-            ("15.1.4", "Member initialization order (requires semantic analysis)",
-             "Requires tracking class member declaration order and constructor initialization order. "
-             "Pattern matching cannot match initialization order to declaration order reliably."),
+             "Requires the full inheritance hierarchy across translation units. "
+             "Covered by: clang-tidy (misc-*/cppcoreguidelines-*), commercial MISRA tools."),
 
             ("17.8.1", "Template instantiation tracking (requires full semantic analysis)",
              "Requires tracking template instantiations and specializations across the codebase. "
-             "Pattern matching cannot analyze template metaprogramming constructs."),
-
-            ("28.6.3", "Moved-from state tracking (requires data flow analysis)",
-             "Requires tracking object lifetime and moved-from state across all code paths. "
-             "Pattern matching cannot determine if moved-from objects are accessed.")
+             "Covered by: commercial MISRA tools only."),
         ]
         return unimplemented
+
+    def get_heuristic_rules(self) -> List[Tuple[str, str, str]]:
+        """Rules that are approximated (added November 2026). A real tool uses an AST or data flow;
+        these checks look at straight-line code in one file and may miss cases."""
+        return [
+            ("5.13.2", "Escape sequence termination (lexical heuristic)",
+             "Flags an octal/hex escape or UCN in a literal that is directly followed by an ordinary "
+             "character. Exact tool: any conforming compiler with -Wall."),
+            ("11.6.2", "Read before set (straight-line heuristic)",
+             "Flags the first use of an uninitialized local when it is not an assignment. No path "
+             "sensitivity. Exact tools: g++ -Wuninitialized, cppcheck (uninitvar), clang-tidy."),
+            ("15.1.4", "Member initialization order (declaration vs initializer list)",
+             "Compares the constructor initializer list with the member declaration order of classes "
+             "in this file and its local headers. Exact tool: g++/clang++ -Wreorder."),
+            ("28.6.3", "Use after std::move (straight-line heuristic)",
+             "Flags a later use of a variable passed to std::move in the same scope unless it is "
+             "reassigned or reset. Exact tool: clang-tidy bugprone-use-after-move."),
+        ]
 
     def print_ignored_rules_detail(self):
         """Print detailed information about unimplemented rules"""
@@ -2012,9 +2326,24 @@ class CompleteMISRAChecker:
             print(f"   {Color.YELLOW}Details:{Color.RESET} {detailed_explanation}")
             print()
 
+        heuristics = self.get_heuristic_rules()
+        print(f"{Color.BOLD}{'='*80}{Color.RESET}")
+        print(f"{Color.BOLD}RULES CHECKED WITH A HEURISTIC (may miss cases, should not cry wolf){Color.RESET}")
+        print(f"{Color.BOLD}{'='*80}{Color.RESET}\n")
+        for i, (rule_id, short_reason, detailed_explanation) in enumerate(heuristics, 1):
+            rule = self.rule_db.get_rule(rule_id)
+            print(f"{Color.BOLD}{i}. Rule {rule_id}{Color.RESET}")
+            if rule:
+                print(f"   Category: {Color.CYAN}{rule.category.value}{Color.RESET}")
+                print(f"   Headline: {rule.headline}")
+            print(f"   {Color.GREEN}How it is approximated:{Color.RESET} {short_reason}")
+            print(f"   {Color.GREEN}Details:{Color.RESET} {detailed_explanation}")
+            print()
+
         print(f"{Color.BOLD}Summary:{Color.RESET}")
-        print(f"  • {Color.GREEN}Pattern-based checking{Color.RESET} works for ~95% of MISRA rules")
-        print(f"  • {Color.YELLOW}Semantic analysis{Color.RESET} required for ~5% (these 9 rules)")
+        print(f"  • {Color.GREEN}Pattern-based checking{Color.RESET} works for most MISRA rules")
+        print(f"  • {Color.GREEN}Heuristics{Color.RESET} approximate 4 rules; use the named compiler flag or clang-tidy check to be sure")
+        print(f"  • {Color.YELLOW}Semantic analysis{Color.RESET} required for the remaining 5 rules")
         print(f"  • To check these rules, use commercial tools like:")
         print(f"    - LDRA Tool Suite")
         print(f"    - PRQA QA·C++")

@@ -1,8 +1,28 @@
 # MISRA C++ Checker - Ignored Rules Documentation
 
-**Version:** 2.1.0
-**Date:** November 18, 2025
+**Version:** 2.2.0
+**Date:** November 18, 2025, updated November 30, 2026
 **Feature:** `--show-ignored` flag
+
+---
+
+## Update November 2026 (Prog 6 workshop)
+
+Four of the nine rules below are now **approximated** by `HeuristicChecker` in
+`misra_cpp_checker_complete.py`. They look at straight-line code in one file, so they can miss
+cases, and they are written to avoid false alarms. The exact check is a compiler flag or a
+clang-tidy check:
+
+| Rule | Heuristic | Exact tool |
+|------|-----------|------------|
+| 5.13.2 | escape sequence in a literal directly followed by an ordinary character (`"\x41G"`) | any compiler, `-Wall` |
+| 11.6.2 | first use of an uninitialized local is a read, not an assignment | `g++ -Wuninitialized`, `cppcheck` (uninitvar) |
+| 15.1.4 | constructor initializer list order differs from member declaration order | `g++ -Wreorder` |
+| 28.6.3 | variable passed to `std::move` is used again in the same scope without reassignment | `clang-tidy bugprone-use-after-move` |
+
+The remaining five (4.1.1, 6.2.3, 8.2.6, 13.1.2, 17.8.1) stay unchecked; `--show-ignored` now
+names the external tool that covers each of them. The text below is the original 2025 analysis
+and still explains *why* a regex checker cannot do these properly.
 
 ---
 
@@ -10,7 +30,7 @@
 
 The MISRA C++ Complete Checker implements **169 out of 178 rules (95.0% coverage)**.
 
-The remaining **9 rules (5.0%)** cannot be implemented using pattern-matching techniques and require full semantic analysis with an Abstract Syntax Tree (AST) parser.
+The remaining **9 rules (5.0%)** cannot be implemented *properly* using pattern-matching techniques (four are approximated since November 2026, see above) and require full semantic analysis with an Abstract Syntax Tree (AST) parser.
 
 This document explains which rules are ignored and why.
 

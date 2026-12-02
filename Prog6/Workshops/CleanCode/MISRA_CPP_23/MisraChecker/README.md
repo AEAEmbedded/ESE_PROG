@@ -6,9 +6,11 @@ rule id, category, headline) is loaded from this directory, so the script works 
 working directory.
 
 It is a **teaching tool**: regular expressions cannot do type analysis, data-flow analysis or
-template instantiation, so some rules are approximated and nine rules are deliberately not
-checked. Run `--show-ignored` or read `IGNORED_RULES_DOCUMENTATION.md` for the list and the
-reasons. Do not treat its output as a compliance statement; certification work needs a
+template instantiation, so some rules are approximated and five rules are deliberately not
+checked. Four rules that strictly need semantic analysis (5.13.2, 11.6.2, 15.1.4, 28.6.3) are
+covered by a conservative heuristic; their output is marked "(heuristic)" and the exact check is a
+compiler flag or clang-tidy check. Run `--show-ignored` or read `IGNORED_RULES_DOCUMENTATION.md`
+for the list and the reasons. Do not treat its output as a compliance statement; certification work needs a
 commercial MISRA tool.
 
 ## Usage
