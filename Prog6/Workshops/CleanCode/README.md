@@ -65,6 +65,7 @@ CleanCode/
 │   ├── JSF-AV-rules.md         # Same text as Markdown (one heading per AV Rule)
 │   ├── convert_pdf_to_md.py    # Regenerates the Markdown from the PDF (needs pdftotext)
 │   └── jsf_av_checker.py       # Pattern-based checker for ~80 JSF rules
+├── vscode-extension/           # VS Code extension: MISRA + JSF findings inline (releases/*.vsix)
 └── MISRA_CPP_23/               # Workshop materials
     ├── MISRA Rules/            # MISRA C++ 2023 reference
     │   └── MISRA_CPP_2023.md
@@ -224,6 +225,20 @@ python3 scan_configurable.py MoreCode/ -o misra_report.md
 python3 scan_all_and_summarize.py MoreCode/
 ```
 
+### VS Code Extension: Findings While You Type
+
+`vscode-extension/` contains **HAN Coding Standards**, a small VS Code extension that runs both
+checkers on open and save and shows the findings as squiggles and in the Problems panel. Hover a
+flagged line for the rule text; the light-bulb offers "Open rule in the standard document" and
+"Hide rule in this workspace". The status bar shows which standards are on; click it to switch.
+
+Install: `vscode-extension/releases/han-coding-standards-<version>.vsix` via Extensions,
+"..." menu, **Install from VSIX...** (or `code --install-extension <file>.vsix`). Python 3 must be
+on the PATH or in a `.venv` in your workspace. The checkers and rule documents are bundled, so it
+also works on code outside this repository. Settings are under `hanCodingStandards.*`
+(for example `jsf.skipStyle`, `enabledStandards`, `pythonPath`). See `vscode-extension/README.md`
+for the design: each standard is a strategy behind one `CodingStandard` interface.
+
 ### Static Analysis with cppcheck and clang-tidy
 
 The slides also use two real static analyzers. Install them once (`brew install cppcheck llvm`
@@ -281,6 +296,7 @@ python3 ../JSF/jsf_av_checker.py MoreCode/ --skip-style
 # Only the mandatory, verified rules; or specific rules; or the list of implemented rules
 python3 ../JSF/jsf_av_checker.py MoreCode/ --type shall
 python3 ../JSF/jsf_av_checker.py MoreCode/ -v --rules 59,189,208
+python3 ../JSF/jsf_av_checker.py MoreCode/ --skip-style --by-rule   # every finding listed under its rule
 python3 ../JSF/jsf_av_checker.py --list
 ```
 

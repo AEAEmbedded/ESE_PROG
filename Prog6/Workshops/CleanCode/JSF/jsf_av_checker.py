@@ -18,10 +18,12 @@ Usage:
     python3 jsf_av_checker.py file.cpp
     python3 jsf_av_checker.py directory/ [-v] [--type shall|will|should] [--rules 59,189]
     python3 jsf_av_checker.py file.cpp --skip-style      # drop the 4.9 Style rules (naming, braces, tabs)
+    python3 jsf_av_checker.py directory/ --by-rule       # summary with every finding listed under its rule
     python3 jsf_av_checker.py --list                     # rules this checker implements
 """
 
 import argparse
+import json
 import re
 import shutil
 import sys
@@ -731,7 +733,7 @@ def print_file_report(file_path: str, violations: List[Violation], verbose: bool
                 print(f"     → {v.line_content.strip()}")
 
 
-def print_summary(all_violations: List[Violation], files: int, checker: JsfChecker):
+def print_summary(all_violations: List[Violation], files: int, checker: JsfChecker, by_rule_detail: bool = False):
     print(f"\n{Color.BOLD}{'=' * 80}{Color.RESET}")
     print(f"{Color.BOLD}JSF AV C++ SUMMARY{Color.RESET}   files: {files}   findings: {len(all_violations)}")
     print(f"{Color.BOLD}{'=' * 80}{Color.RESET}")
@@ -748,6 +750,14 @@ def print_summary(all_violations: List[Violation], files: int, checker: JsfCheck
             r = checker.rule(rid)
             head = f"  {TYPE_ICON[r.rule_type]} AV Rule {rid:6s} {cnt:4d}  "
             print(head + wrap(r.headline, len(head) + 1, 0).lstrip())
+            if by_rule_detail:
+                common = Path(all_violations[0].file_path).parent if files == 1 else None
+                for v in sorted((v for v in all_violations if v.rule.rule_id == rid),
+                                key=lambda v: (v.file_path, v.line_number)):
+                    where = Path(v.file_path).name if files == 1 else v.file_path
+                    print(f"        {Color.CYAN}{where}:{v.line_number}{Color.RESET}  {v.description}")
+                    print(f"        {Color.DIM}→ {v.line_content.strip()}{Color.RESET}")
+                print()
     print(f"\n{Color.DIM}Pattern-based teaching tool: it checks about 70 of the 221 JSF rules and has no type or "
           f"data-flow information. Rule texts: JSF-AV-rules.md (Lockheed Martin, 2005).{Color.RESET}")
 
@@ -775,8 +785,12 @@ def main():
     ap.add_argument('-v', '--verbose', action='store_true', help='list every finding with rule text and code line')
     ap.add_argument('--type', choices=['shall', 'will', 'should'], help='only this rule type')
     ap.add_argument('--rules', help='comma-separated rule numbers, e.g. 59,189,208')
+    ap.add_argument('--by-rule', action='store_true', help='in the summary, list every finding (file:line, code) under its rule')
     ap.add_argument('--skip-style', action='store_true', help='skip the section 4.9 style rules (naming, braces, tabs, line length)')
     ap.add_argument('--list', action='store_true', help='list the rules this checker implements')
+    ap.add_argument('--format', choices=['report', 'gcc', 'json'], default='report',
+                    help='report (default), gcc (file:line:col: warning: ... for editors), json (for tools)')
+    ap.add_argument('--json', action='store_const', const='json', dest='format', help='same as --format json')
     ap.add_argument('--no-color', action='store_true')
     args = ap.parse_args()
     if args.no_color or not sys.stdout.isatty():
@@ -784,7 +798,7 @@ def main():
 
     rules = load_rules()
     if not rules:
-        print(f"{Color.YELLOW}Warning: {RULES_MD.name} not found next to this script; rule texts will be missing.{Color.RESET}")
+        print(f"{Color.YELLOW}Warning: {RULES_MD.name} not found next to this script; rule texts will be missing.{Color.RESET}", file=sys.stderr)
     checker = JsfChecker(rules)
     if args.list:
         list_rules(checker)
@@ -808,8 +822,36 @@ def main():
         if wanted:
             vs = [v for v in vs if v.rule.rule_id in wanted]
         everything.extend(vs)
-        print_file_report(str(f), vs, args.verbose)
-    print_summary(everything, len(files), checker)
+        if args.format == 'report':
+            print_file_report(str(f), vs, args.verbose)
+    if args.format == 'json':
+        print(json.dumps(findings_to_json(everything, [str(f) for f in files]), indent=2, ensure_ascii=False))
+    elif args.format == 'gcc':
+        for v in everything:
+            print(f"{v.file_path}:{v.line_number}:1: warning: [JSF AV Rule {v.rule.rule_id}] {v.description} ({v.rule.rule_type})")
+    else:
+        print_summary(everything, len(files), checker, args.by_rule)
+
+
+def findings_to_json(violations: List[Violation], files: List[str]) -> Dict:
+    """Machine readable result; same schema as the MISRA checker (used by the VS Code extension)"""
+    severity = {'shall': 'error', 'will': 'warning', 'should': 'information'}
+    return {
+        'tool': 'jsf-av-cpp',
+        'file': files[0] if len(files) == 1 else None,
+        'files': files,
+        'findings': [{
+            'rule': v.rule.rule_id,
+            'category': v.rule.rule_type,
+            'severity': severity.get(v.rule.rule_type, 'warning'),
+            'line': v.line_number,
+            'column': 1,
+            'message': v.description,
+            'headline': v.rule.headline,
+            'source': v.line_content.rstrip('\n'),
+            'file': v.file_path,
+        } for v in violations],
+    }
 
 
 if __name__ == '__main__':

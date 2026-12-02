@@ -19,6 +19,7 @@ Coverage Target: 95%+ (169/178 rules)
 
 import re
 import sys
+import json
 import argparse
 from pathlib import Path
 from typing import List, Dict, Set, Tuple, Optional
@@ -150,7 +151,7 @@ class RuleDatabase:
                     chapter=chapter
                 )
 
-            print(f"{Color.GREEN}✓{Color.RESET} Loaded {len(self.rules)} MISRA C++ rules")
+            print(f"{Color.GREEN}✓{Color.RESET} Loaded {len(self.rules)} MISRA C++ rules", file=sys.stderr)
 
         except FileNotFoundError:
             print(f"{Color.YELLOW}⚠ Warning: {rules_file} not found, using built-in rules{Color.RESET}")
@@ -2408,6 +2409,9 @@ def main():
     parser.add_argument('--verbose', '-v', action='store_true', help='Show detailed output')
     parser.add_argument('--show-ignored', action='store_true',
                        help='Show detailed information about rules that cannot be checked')
+    parser.add_argument('--format', choices=['report', 'gcc', 'json'], default='report',
+                       help='report (default, human readable), gcc (file:line:col: warning: ... for editors), json (for tools)')
+    parser.add_argument('--json', action='store_const', const='json', dest='format', help='same as --format json')
 
     args = parser.parse_args()
 
@@ -2437,9 +2441,35 @@ def main():
         print(f"{Color.RED}✗ Error: File '{args.file}' not found{Color.RESET}")
         sys.exit(1)
 
-    print(f"\n{Color.BOLD}Checking: {args.file}{Color.RESET}")
+    if args.format == 'report':
+        print(f"\n{Color.BOLD}Checking: {args.file}{Color.RESET}")
     violations = checker.check_file(args.file, filters)
-    checker.generate_report(violations, args.verbose)
+    if args.format == 'json':
+        print(json.dumps(violations_to_json('misra-cpp-2023', args.file, violations), indent=2, ensure_ascii=False))
+    elif args.format == 'gcc':
+        for v in violations:
+            print(f"{v.file_path}:{v.line_number}:1: warning: [MISRA C++ {v.rule.rule_id}] {v.description} ({v.rule.category.value})")
+    else:
+        checker.generate_report(violations, args.verbose)
+
+
+def violations_to_json(tool: str, file_path: str, violations: List[Violation]) -> Dict:
+    """Machine readable result; shared schema with the JSF checker (used by the VS Code extension)"""
+    severity = {Priority.MANDATORY: 'error', Priority.REQUIRED: 'warning', Priority.ADVISORY: 'information'}
+    return {
+        'tool': tool,
+        'file': file_path,
+        'findings': [{
+            'rule': v.rule.rule_id,
+            'category': v.rule.category.value,
+            'severity': severity.get(v.rule.category, 'warning'),
+            'line': v.line_number,
+            'column': 1,
+            'message': v.description,
+            'headline': v.rule.headline,
+            'source': v.line_content.rstrip('\n'),
+        } for v in violations],
+    }
 
 
 if __name__ == '__main__':
