@@ -92,7 +92,8 @@ Source/
 ├── 03_threads/        # Step 3: the SOLUTION - threads and priorities
 ├── 04_sensor_queue/   # Step 4: threads communicating via a message queue
 ├── 05_devicetree/     # Step 5: hardware and config described in data
-└── 06_blinky/         # Step 6 (bonus): the same code on REAL hardware
+├── 06_blinky/         # Step 6 (bonus): the same code on REAL hardware
+└── 07_debug/          # Step 7: stop the program and look inside it
 ```
 
 Copy the apps into `~/zephyrproject/apps/` (no spaces!) and build each one the
@@ -238,6 +239,99 @@ the overlay. Verify your change in `build/zephyr/zephyr.dts` before flashing.
 
 ---
 
+## Step 7: 07_debug - Stop the Program and Look Inside
+
+**Goal:** find a bug that `printk` shows you but cannot explain.
+
+The app is the fever monitor from step 4, except the monitor thread now
+averages the last four readings. Run it and read the output: the patient
+passes 38 °C, each individual reading is correct, the average sits three
+degrees too low, and the alarm never fires.
+
+```
+[monitor] t=  7650 ms  temp=38.000 C  avg=28.350 C
+```
+
+You could stare at the code. Instead, stop the program where it goes wrong
+and look at the variables yourself.
+
+### On QEMU (everyone, no hardware)
+
+Two terminals, both with the venv active and both in `apps/07_debug`.
+
+```bash
+west build -p -b qemu_cortex_m3
+west build -t debugserver_qemu        # terminal 1: QEMU waits for GDB on port 1234
+```
+
+```bash
+# terminal 2
+~/zephyr-sdk-1.0.1/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb build/zephyr/zephyr.elf
+(gdb) target remote :1234
+(gdb) break average_mdeg
+(gdb) continue
+(gdb) next                 # step through the loop, one line at a time
+(gdb) print sum
+(gdb) print i
+(gdb) print window
+```
+
+(Check your SDK version with `ls ~/zephyr-sdk-*`; use the path that exists.)
+
+`print window` shows four readings. `print i` shows the loop giving up after
+three. The sum is then divided by four. One character in the loop condition,
+three degrees of error, no alarm for a patient with a fever.
+
+### On the XIAO over SWD (Seeed Studio XIAO Debug Mate)
+
+The Debug Mate runs DAPLink firmware on an ESP32-S3, so every tool that
+speaks CMSIS-DAP sees it as an ordinary debug probe. Install the probe
+software once, inside the workspace venv:
+
+```bash
+pip install pyocd
+```
+
+Connect the Debug Mate to your laptop over USB and the XIAO to the Debug
+Mate. For the console, wire **D6 (TX) to RX** and **D7 (RX) to TX** on the
+Debug Mate, plus **GND to GND**, and open that port at 115200 baud.
+
+```bash
+west build -p -b xiao_ble/nrf52840
+west flash -r pyocd                   # program over SWD, no double-tap, no dragging
+west debug -r pyocd                   # same GDB session as above, on real silicon
+```
+
+Flashing this way leaves the UF2 bootloader alone: the application is linked
+at `0x27000`, above the region the bootloader occupies, so only the sectors
+that get written are erased. Double-tap reset and drag-and-drop keep working.
+
+No pyocd? OpenOCD does the same job and the app ships a configuration for it:
+
+```bash
+west flash -r openocd --config support/openocd.cfg
+west debug -r openocd --config support/openocd.cfg
+```
+
+Two things the hardware gives you that QEMU does not. First, `info threads`:
+with `CONFIG_DEBUG_THREAD_INFO=y` in `prj.conf`, the probe reads Zephyr's
+thread list, so you see `sensor` and `monitor` by name and can switch between
+them with `thread 2`. On QEMU, GDB only sees one CPU. Second, the console
+keeps printing on the UART while GDB has the CPU halted. That is why
+`boards/xiao_ble_nrf52840.overlay` moves the console off USB: a USB console
+disappears the moment the debugger stops or resets the chip.
+
+### What to take away
+
+- `printk` tells you that a value is wrong. A debugger tells you which
+  statement made it wrong.
+- `CONFIG_DEBUG_OPTIMIZATIONS=y` exists because an optimized build moves and
+  removes variables. Debug what you can see.
+- Which port is "the console" is a devicetree decision, exactly like `led0`
+  in step 6.
+
+---
+
 ## Opening the Projects in VS Code
 
 Open **one app folder at a time** (not the whole workspace):
@@ -307,6 +401,10 @@ Good first prompt when you are stuck:
 | Build errors after switching apps/boards | Pristine build: `west build -p` |
 | Stuck inside QEMU | Quit with **Ctrl-A, then X** |
 | Weird path errors | Your workspace or app path contains spaces - move it to `~/zephyrproject` |
+| `pyocd: command not found` | `pip install pyocd` with the workspace venv active |
+| `No available debug probes are connected` | Debug Mate not plugged in, or a charge-only USB cable. Check with `pyocd list` |
+| `west debug` says `no runners.yaml` on QEMU | QEMU boards have no flash runner. Use `west build -t debugserver_qemu` and connect GDB yourself |
+| Nothing on the serial port while debugging the XIAO | Console is on D6/D7 at 115200 via the overlay, not on USB. Check the wiring and the baud rate |
 | VS Code "Zephyr IDE"/"Workbench" extension complains (`ZEPHYR_BASE not set`, "No setup state available") | Do NOT run its setup wizard (it installs a duplicate Zephyr). Either disable the extension (this workshop only needs plain `west` in the terminal), or point it at the existing install: add `export ZEPHYR_BASE=$HOME/zephyrproject/zephyr` and `export ZEPHYR_SDK_INSTALL_DIR=$HOME/zephyr-sdk-0.17.2` to your shell profile, start VS Code from a fresh terminal, choose "Continue" in the popup |
 
 ---
