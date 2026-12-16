@@ -102,7 +102,7 @@ architecture diagram. Steps 3 and 4 live in the kernel band, step 5 in the drive
 devicetree row below it, and <code>west</code> is the line underneath everything.</figcaption>
 </figure>
 
-<h2>west, CMake, Kconfig and Ninja</h2>
+<h2>West, CMake, Kconfig and Ninja</h2>
 
 <p>Four names that are easy to confuse. They are layers that call each other, with
 <code>west</code> at the top and Ninja doing the actual compiling at the bottom:</p>
@@ -150,6 +150,55 @@ west flash
   <li>A mistake in Kconfig or devicetree therefore surfaces during the CMake phase, before a
       single <code>.c</code> file has been compiled.</li>
 </ul>
+
+<h3>menuconfig: browsing Kconfig instead of guessing</h3>
+
+<p>There are thousands of <code>CONFIG_</code> symbols and no way to remember them. Build
+once, then open the browser over that build:</p>
+
+<pre><code>cd ~/zephyrproject/apps/01_hello
+west build -b qemu_cortex_m3
+west build -t menuconfig</code></pre>
+
+<p>Press <code>/</code> to search. Look up <code>PRINTK</code> and the entry tells you where
+the symbol is defined, what its help text says, which symbols it depends on and which ones
+select it. That last part is why a symbol you expect is sometimes greyed out: something it
+depends on is off.</p>
+
+<div class="note">
+  <strong>What you change there does not last.</strong> menuconfig writes to
+  <code>build/zephyr/.config</code> inside the build directory, so the next
+  <code>west build -p</code> throws it away. Use it to find and try a symbol, then write the
+  line you want to keep into <code>prj.conf</code>, or into
+  <code>boards/&lt;board&gt;.conf</code> if it should apply to one board only.
+</div>
+
+<p>Two neighbours of the same target: <code>west build -t guiconfig</code> is the same
+browser in a window, and <code>west build -t hardenconfig</code> compares your configuration
+against Zephyr's hardening recommendations and lists what it would change.</p>
+
+<p>This is also the answer to rule 3 of the LLM section in <code>README.md</code>. Models
+invent plausible <code>CONFIG_</code> names. If the symbol is not in menuconfig, it does not
+exist, whatever the model wrote.</p>
+
+<h3>And it is all C</h3>
+
+<p>Zephyr itself is written in C. In the v4.2.0 tree used for this workshop that is 7503
+<code>.c</code> files and 4461 headers, against 57 <code>.cpp</code> files. The kernel, the
+drivers and the APIs you call are C.</p>
+
+<p>Your own application may be C++: <code>CONFIG_CPP=y</code> turns it on and
+<code>CONFIG_STD_CPP11</code> through <code>CONFIG_STD_CPP2B</code> pick the standard, with
+C++11 as the default. Exceptions, RTTI and a full standard library are separate options
+(<code>CONFIG_CPP_EXCEPTIONS</code>, <code>CONFIG_CPP_RTTI</code>,
+<code>CONFIG_REQUIRES_FULL_LIBCPP</code>) and cost flash, which is why they are off by
+default. The kernel API stays C either way: <code>K_THREAD_DEFINE</code>,
+<code>k_msgq_put</code> and <code>DT_ALIAS</code> are macros and C functions that you call
+from C++ like any other.</p>
+
+<p>The workshop applications are C, so the kernel calls stay in plain sight. The clean code
+and patterns you learned in C++ do not disappear here: they move into how you cut the system
+into threads and how little those threads know about each other.</p>
 
 <h2>An application is a handful of files</h2>
 
