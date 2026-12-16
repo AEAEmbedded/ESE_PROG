@@ -293,8 +293,8 @@ pip install pyocd
 ```
 
 Connect the Debug Mate to your laptop over USB and the XIAO to the Debug
-Mate. For the console, wire **D6 (TX) to RX** and **D7 (RX) to TX** on the
-Debug Mate, plus **GND to GND**, and open that port at 115200 baud.
+Mate. Connect the XIAO's own USB port to your laptop as well: that is where
+the console comes out (see below).
 
 ```bash
 west build -p -b xiao_ble/nrf52840
@@ -324,10 +324,55 @@ list and GDB shows every thread with its name, state and priority:
 ```
 
 Switch to another one with `thread 3` and run `backtrace` there. On QEMU,
-GDB sees one CPU and no threads at all. Second, the console keeps printing
-on the UART while GDB has the CPU halted. That is why
-`boards/xiao_ble_nrf52840.overlay` moves the console off USB: a USB console
-disappears the moment the debugger stops or resets the chip.
+GDB sees one CPU and no threads at all.
+
+Second, a shell. `boards/xiao_ble_nrf52840.conf` switches it on for this
+board only, so the QEMU build keeps its clean output. Open the XIAO's own
+USB port (`/dev/cu.usbmodem*` on macOS, 115200 baud) and type while the
+program keeps running:
+
+```
+uart:~$ kernel thread list
+ 0x20000438 sensor_id
+	options: 0x0, priority: 5 timeout: 6197
+	state: sleeping, entry: 0x27655
+	stack size 1024, unused 736, usage 288 / 1024 (28 %)
+
+ 0x20000380 monitor_id
+	options: 0x0, priority: 6 timeout: 0
+	state: pending, entry: 0x276b5
+	stack size 1024, unused 568, usage 456 / 1024 (44 %)
+```
+
+Priorities 5 and 6 from `K_THREAD_DEFINE`, the states from step 3, and the
+stack usage that tells you whether 1024 bytes was a sensible guess.
+
+### A word about the console on this board
+
+The XIAO sends its console over USB (CDC ACM). That port survives a halt:
+with the CPU stopped on a breakpoint for twenty seconds the device stayed
+enumerated and the output resumed when GDB continued. It does disappear
+briefly on a reset or a reflash, because USB re-enumerates, so your terminal
+program has to reconnect.
+
+The Debug Mate also carries a UART, and you can move the console to it by
+adding this to an overlay (D6 is TX, D7 is RX, plus GND):
+
+```dts
+/ {
+    chosen {
+        zephyr,console = &uart0;
+        zephyr,shell-uart = &uart0;
+    };
+};
+```
+
+Measured on this setup, that path loses data: at 115200 and at 57600 roughly
+two out of three lines never arrive, in a regular pattern of gaps a few
+seconds apart, and nothing typed into the Debug Mate reaches the board. So
+the USB console is the one to use, and the UART is the fallback if you need
+the USB port for something else. Which port is "the console" stays a
+devicetree decision, exactly like `led0` in step 6.
 
 ### What to take away
 
@@ -412,7 +457,8 @@ Good first prompt when you are stuck:
 | `pyocd: command not found` | `pip install pyocd` with the workspace venv active |
 | `No available debug probes are connected` | Debug Mate not plugged in, or a charge-only USB cable. Check with `pyocd list` |
 | `west debug` says `no runners.yaml` on QEMU | QEMU boards have no flash runner. Use `west build -t debugserver_qemu` and connect GDB yourself |
-| Nothing on the serial port while debugging the XIAO | Console is on D6/D7 at 115200 via the overlay, not on USB. Check the wiring and the baud rate |
+| Nothing on the XIAO's serial port | The CPU is probably halted on a breakpoint. Continue in GDB, or reset with `pyocd reset -t nrf52840` |
+| Lines missing from the console over the Debug Mate's UART | Its USB bridge drops data at 115200 and at 57600. Use the XIAO's own USB port |
 | VS Code "Zephyr IDE"/"Workbench" extension complains (`ZEPHYR_BASE not set`, "No setup state available") | Do NOT run its setup wizard (it installs a duplicate Zephyr). Either disable the extension (this workshop only needs plain `west` in the terminal), or point it at the existing install: add `export ZEPHYR_BASE=$HOME/zephyrproject/zephyr` and `export ZEPHYR_SDK_INSTALL_DIR=$HOME/zephyr-sdk-0.17.2` to your shell profile, start VS Code from a fresh terminal, choose "Continue" in the popup |
 
 ---
