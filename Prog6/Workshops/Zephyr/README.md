@@ -314,10 +314,18 @@ west debug -r openocd --config support/openocd.cfg
 ```
 
 Two things the hardware gives you that QEMU does not. First, `info threads`:
-with `CONFIG_DEBUG_THREAD_INFO=y` in `prj.conf`, the probe reads Zephyr's
-thread list, so you see `sensor` and `monitor` by name and can switch between
-them with `thread 2`. On QEMU, GDB only sees one CPU. Second, the console
-keeps printing on the UART while GDB has the CPU halted. That is why
+with `CONFIG_DEBUG_THREAD_INFO=y` in `prj.conf`, pyocd reads Zephyr's thread
+list and GDB shows every thread with its name, state and priority:
+
+```
+* 2  Thread 536871696 "monitor_id" (Running; Priority 6)   average_mdeg () at src/main.c:60
+  3  Thread 536871872 "sensor_id"  (Sleeping; Priority 5)  arch_swap (...)
+  7  Thread 536872496 "idle"       (Ready)                 arch_cpu_idle (...)
+```
+
+Switch to another one with `thread 3` and run `backtrace` there. On QEMU,
+GDB sees one CPU and no threads at all. Second, the console keeps printing
+on the UART while GDB has the CPU halted. That is why
 `boards/xiao_ble_nrf52840.overlay` moves the console off USB: a USB console
 disappears the moment the debugger stops or resets the chip.
 
