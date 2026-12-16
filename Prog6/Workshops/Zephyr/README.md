@@ -83,6 +83,16 @@ If you see `Hello from Zephyr on board: qemu_cortex_m3`, you are ready.
 
 ---
 
+## Background Reading
+
+`overview.html` is a one-page overview to read before or after the workshop: what
+Zephyr is, how the stack is layered, how west, CMake, Kconfig and Ninja relate,
+what devicetree and Kconfig each answer, and what QEMU does and does not give you.
+Open it in a browser. The official installation instructions stay the
+[Zephyr Getting Started Guide](https://docs.zephyrproject.org/latest/develop/getting_started/index.html).
+
+---
+
 ## Workshop Structure
 
 ```
@@ -309,9 +319,16 @@ that get written are erased. Double-tap reset and drag-and-drop keep working.
 No pyocd? OpenOCD does the same job and the app ships a configuration for it:
 
 ```bash
-west flash -r openocd --config support/openocd.cfg
-west debug -r openocd --config support/openocd.cfg
+west flash -r openocd --cmd-pre-init="source {$PWD/support/openocd.cfg}"
+west debug  -r openocd --cmd-pre-init="source {$PWD/support/openocd.cfg}"
 ```
+
+That looks heavier than it should. The obvious `--config support/openocd.cfg`
+crashes in Zephyr v4.2: the OpenOCD runner compares your file against the
+board's `support/` directory, the `xiao_ble` board does not have one, and
+`os.path.samefile` raises `FileNotFoundError` on the directory that is not
+there. Handing OpenOCD the file as a `source` command before `init` does the
+same job and stays clear of that code path.
 
 Two things the hardware gives you that QEMU does not. First, `info threads`:
 with `CONFIG_DEBUG_THREAD_INFO=y` in `prj.conf`, pyocd reads Zephyr's thread

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zephyr at a Glance - Programming 6 - HAN</title>
+<style>
+  :root {
+    --pink: #e50856;
+    --pink-soft: #fcd6e3;
+    --pink-faint: #fdf2f6;
+    --ink: #1a1a1a;
+    --grey: #6a6a6a;
+    --rule: #e3e3e3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 17px/1.6 -apple-system, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background: #fff;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 24px 80px; }
+  header { border-bottom: 4px solid var(--pink); padding: 40px 0 24px; margin-bottom: 36px; }
+  header .kicker { color: var(--pink); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: 14px; }
+  h1 { font-size: 40px; line-height: 1.15; margin: 8px 0 10px; }
+  h2 { font-size: 26px; margin: 48px 0 12px; color: var(--pink); }
+  h3 { font-size: 19px; margin: 28px 0 8px; }
+  .sub { color: var(--grey); margin: 0; }
+  p { margin: 12px 0; }
+  ul { margin: 12px 0; padding-left: 22px; }
+  li { margin: 6px 0; }
+  code, pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 14.5px; }
+  code { background: var(--pink-faint); padding: 1px 5px; border-radius: 3px; }
+  pre {
+    background: #fafafa; border: 1px solid var(--rule); border-left: 4px solid var(--pink);
+    padding: 14px 16px; overflow-x: auto; line-height: 1.45; border-radius: 3px;
+  }
+  pre code { background: none; padding: 0; }
+  figure { margin: 24px 0; }
+  figcaption { color: var(--grey); font-size: 14.5px; margin-top: 8px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { color: var(--pink); font-size: 14px; text-transform: uppercase; letter-spacing: .03em; }
+  .note {
+    background: var(--pink-faint); border: 1px solid var(--pink-soft);
+    padding: 14px 18px; margin: 20px 0; border-radius: 4px;
+  }
+  .note strong { color: var(--pink); }
+  footer { margin-top: 60px; padding-top: 20px; border-top: 1px solid var(--rule); color: var(--grey); font-size: 14.5px; }
+  footer a { color: var(--pink); }
+  .logo { float: right; width: 150px; margin: 0 0 12px 24px; }
+  @media print { body { font-size: 11pt; } h2 { page-break-after: avoid; } figure, pre { page-break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <svg class="logo" role="img" aria-label="Zephyr Project logo" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 440 228"><defs><style>.cls-1{fill:#7929d2;}.cls-2{fill:#9454db;}.cls-3{fill:#af7fe4;}.cls-4{fill:url(#linear-gradient);}.cls-5{fill:url(#linear-gradient-2);}.cls-6{fill:url(#linear-gradient-3);}.cls-7{fill:url(#linear-gradient-4);}.cls-8{fill:#2d3136;}</style><linearGradient id="linear-gradient" x1="174.37615" y1="84.25163" x2="268.28139" y2="84.25163" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7929d2"/><stop offset="1" stop-color="#0070c5"/></linearGradient><linearGradient id="linear-gradient-2" x1="180.76741" y1="1.52424" x2="179.9809" y2="94.35039" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#00aeff"/><stop offset="1" stop-color="#9454db"/></linearGradient><linearGradient id="linear-gradient-3" x1="232.45568" y1="40.01494" x2="212.40737" y2="5.29025" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#66a9dc"/><stop offset="1" stop-color="#b1e4fa"/></linearGradient><linearGradient id="linear-gradient-4" x1="236.91521" y1="12.80673" x2="248.30597" y2="91.59285" xlink:href="#linear-gradient-2"/></defs><g id="Colored_Positive" data-name="Colored Positive"><polygon class="cls-1" points="139.235 121.816 108.213 134.914 134.589 148.235 139.235 121.816"/><polygon class="cls-2" points="72.257 139.174 39.167 126.786 46.839 152.801 72.257 139.174"/><polygon class="cls-3" points="87.948 115.889 108.213 134.914 72.257 139.174 87.948 115.889"/><polygon class="cls-3" points="43.162 98.013 39.167 126.786 14.155 101.821 43.162 98.013"/><polygon class="cls-4" points="139.235 121.815 220.898 46.688 257.609 95.332 139.235 121.815"/><polygon class="cls-5" points="139.235 121.815 174.116 11.275 220.898 46.688 139.235 121.815"/><polygon class="cls-6" points="174.116 11.275 257.609 11.275 220.898 46.688 174.116 11.275"/><polygon class="cls-7" points="257.609 95.332 257.609 11.275 220.898 46.688 257.609 95.332"/><path class="cls-8" d="M173.72849,204.16071v-8.832l23.56445-32.95313H174.84177v-9.57421h34.957v8.42382l-23.78711,33.36133h24.418v9.57422Z"/><path class="cls-8" d="M225.00583,187.20173q.25928,5.19579,2.52344,7.459,2.26319,2.26392,7.125,2.26367a15.798,15.798,0,0,0,4.9541-.70508,7.93658,7.93658,0,0,0,3.72949-2.709l7.125,5.084a14.41482,14.41482,0,0,1-6.06738,5.04688Q240.666,205.3111,234.209,205.3111q-9.61231,0-14.34278-5.04687-4.73144-5.04639-4.73144-15.252,0-20.89233,18.70312-20.89257,8.31153,0,12.67286,4.69433,4.35938,4.69482,4.36035,13.67481v4.71289Zm16.36524-6.60547q0-8.8689-7.75586-8.86914a8.86706,8.86706,0,0,0-4.19336.87207,6.51957,6.51957,0,0,0-2.61621,2.59765,16.38407,16.38407,0,0,0-1.54,5.39942Z"/><path class="cls-8" d="M293.94822,184.41852a29.93347,29.93347,0,0,1-1.89258,11.0586,15.86935,15.86935,0,0,1-5.418,7.31054,14.09154,14.09154,0,0,1-8.42383,2.52344,16.04089,16.04089,0,0,1-11.02148-4.04492v17.55273h-9.57422V165.233h8.832v3.82226a22.98277,22.98277,0,0,1,5.62207-3.61816,16.46074,16.46074,0,0,1,6.77246-1.31738q7.38428,0,11.24414,5.19531Q293.94725,174.51081,293.94822,184.41852Zm-9.8711.14844q0-5.67774-1.9668-8.85058a6.45467,6.45467,0,0,0-5.86328-3.17286,11.81246,11.81246,0,0,0-4.80566,1.09473,16.08786,16.08786,0,0,0-4.249,2.69043v17.0332a15.30691,15.30691,0,0,0,3.7666,2.43067,10.72372,10.72372,0,0,0,4.62011,1.05761,7.14027,7.14027,0,0,0,6.21583-3.35839A15.62105,15.62105,0,0,0,284.07712,184.567Z"/><path class="cls-8" d="M325.96579,204.16071V182.71149q0-6.15966-1.15039-8.16406a4.3045,4.3045,0,0,0-4.082-2.00391q-4.26855,0-10.2793,5.64063v25.97656h-9.57421V148.90485h9.57421v21.375a22.04648,22.04648,0,0,1,6.49415-4.60156,16.33765,16.33765,0,0,1,6.7539-1.55859q6.53028,0,9.18457,3.67382,2.65284,3.67383,2.65332,10.39063v25.97656Z"/><path class="cls-8" d="M340.06052,209.39313a17.38649,17.38649,0,0,0,5.60352,1.07617,5.90756,5.90756,0,0,0,3.78515-1.29882q1.63184-1.29931,3.377-5.38086l1.002-2.30078L339.76365,165.233H349.709l9.20312,24.86328,9.42578-24.86328h9.72266l-16.73633,41.59961a31.006,31.006,0,0,1-3.9707,7.42187,11.36245,11.36245,0,0,1-4.50879,3.48828,16.9072,16.9072,0,0,1-6.47559,1.07617,31.86625,31.86625,0,0,1-8.34961-1.11328Z"/><path class="cls-8" d="M405.99607,174.58454a8.85139,8.85139,0,0,0-3.9336-.74219,10.58689,10.58689,0,0,0-5.06543,1.28028,22.32436,22.32436,0,0,0-4.917,3.72949v25.30859h-9.57422V165.233h9.57422v5.5664a24.993,24.993,0,0,1,5.26953-4.416,11.75131,11.75131,0,0,1,6.3086-1.74414,8.47323,8.47323,0,0,1,4.23047.77929Z"/><path class="cls-8" d="M419.30745,162.80811h-.90405v2.07682h-1.234v-5.79574h2.71146a1.8049,1.8049,0,0,1,1.94643,1.86828,1.66317,1.66317,0,0,1-1.26926,1.72025l1.30385,2.20721h-1.4166Zm.39081-2.65889H418.4034v1.59886h1.29486a.8022.8022,0,1,0,0-1.59886Z"/><path class="cls-8" d="M419.51526,168.28082a6.29376,6.29376,0,1,1,6.29435-6.29395A6.30082,6.30082,0,0,1,419.51526,168.28082Zm0-11.7913a5.49754,5.49754,0,1,0,5.49812,5.49735A5.50374,5.50374,0,0,0,419.51526,156.48952Z"/></g></svg>
+  <div class="kicker">Programming 6 &middot; Software Engineering &middot; HAN</div>
+  <h1>Zephyr at a Glance</h1>
+  <p class="sub">Background reading for the Zephyr workshop. Everything here lines up with
+  the seven steps in <code>README.md</code>, and everything runs on QEMU first. The official
+  installation instructions are the
+  <a href="https://docs.zephyrproject.org/latest/develop/getting_started/index.html">Zephyr
+  Getting Started Guide</a>; this page is the context around them.</p>
+</header>
+
+<h2>What Zephyr is</h2>
+
+<ul>
+  <li><strong>Open source RTOS</strong> for microcontrollers and SoCs, hosted by the Linux
+      Foundation since 2016, licensed under Apache 2.0.</li>
+  <li><strong>Small.</strong> A minimal configuration fits in roughly 8 KB of flash and 5 KB
+      of RAM, so it runs on sensor nodes and wearables where Linux does not fit.</li>
+  <li><strong>Linux DNA.</strong> Devicetree, Kconfig, CMake and the <code>west</code>
+      meta-tool for building, flashing and debugging.</li>
+  <li><strong>Subsystems included:</strong> BLE, networking, USB, logging, shell, firmware
+      update with MCUboot, and debugging support such as core dumps and GDB.</li>
+  <li><strong>Portable by construction.</strong> Board differences live in
+      <code>.overlay</code> and <code>.conf</code> files, so the same application code moves
+      to another board and the mistakes surface at compile time instead of at boot.</li>
+  <li><strong>Predictable releases.</strong> A release roughly every four months and an LTS
+      roughly every two years, which is what makes it usable in a product.</li>
+</ul>
+
+<div class="note">
+  <strong>Keep the 8 KB in perspective.</strong> That is the floor for a minimal build, not
+  what you will see this afternoon. In this workshop <code>01_hello</code> on QEMU uses
+  12 KB of flash and 6.8 KB of RAM, and <code>07_debug</code> on the XIAO, with a shell and
+  thread introspection compiled in, uses 74 KB of flash. Every one of those kilobytes is a
+  Kconfig option you chose.
+</div>
+
+<h2>The stack, layer by layer</h2>
+
+<figure>
+<img src="images/zephyr-layers.png" alt="Zephyr architecture, redrawn" style="width:100%; border:1px solid var(--rule);">
+<figcaption>Figure 1. The Zephyr stack, redrawn for this workshop after the Zephyr Project
+architecture diagram. Steps 3 and 4 live in the kernel band, step 5 in the drivers and the
+devicetree row below it, and <code>west</code> is the line underneath everything.</figcaption>
+</figure>
+
+<h2>west, CMake, Kconfig and Ninja</h2>
+
+<p>Four names that are easy to confuse. They are layers that call each other, with
+<code>west</code> at the top and Ninja doing the actual compiling at the bottom:</p>
+
+<pre><code>west build
+  └─ CMake (configure phase)
+       ├─ Kconfig     → .config → autoconf.h        software configuration
+       ├─ devicetree  → devicetree_generated.h      hardware description
+       └─ writes build.ninja
+  └─ Ninja (build phase)
+       └─ calls gcc and ld from the Zephyr SDK → zephyr.elf, zephyr.bin, zephyr.uf2
+
+west flash
+  └─ runner: pyocd, openocd, nrfutil, picotool, uf2</code></pre>
+
+<ul>
+  <li><strong>Zephyr</strong> is the RTOS source code together with the build system around
+      it: CMake scripts, Kconfig files, devicetree bindings and board definitions.</li>
+  <li><strong>west</strong> is the meta-tool and does two jobs. It manages repositories
+      (<code>west init</code> and <code>west update</code> fetch Zephyr and every module at
+      the versions pinned in <code>west.yml</code>), and it wraps the build
+      (<code>west build</code> runs CMake and then Ninja; <code>west flash</code> and
+      <code>west debug</code> pick the runner for your board). It compiles nothing itself.</li>
+  <li><strong>CMake</strong> generates the build system. In the configure phase it processes
+      Kconfig and devicetree and writes the Ninja files.</li>
+  <li><strong>Kconfig</strong> is compile-time software configuration, inherited from the
+      Linux kernel. The board defconfig, your <code>prj.conf</code> and any board-specific
+      <code>.conf</code> are merged into <code>build/zephyr/.config</code>, which becomes the
+      <code>CONFIG_</code> macros in <code>autoconf.h</code>.</li>
+  <li><strong>Ninja</strong> runs the build: small, fast, rebuilds only what changed. You can
+      swap it for Make with <code>west config build.generator "Unix Makefiles"</code>, but
+      Ninja is the default and the quicker of the two.</li>
+</ul>
+
+<p>Three consequences you can see while you work:</p>
+
+<ul>
+  <li><code>west build -t menuconfig</code> is a Ninja target that opens the Kconfig UI. What
+      you change there lives in the build directory only and is gone after
+      <code>west build -p</code>. Settings you want to keep belong in
+      <code>prj.conf</code>.</li>
+  <li>After the first configure you can run <code>ninja</code> inside <code>build/</code>
+      directly. CMake only runs again when Kconfig, devicetree or
+      <code>CMakeLists.txt</code> changed.</li>
+  <li>A mistake in Kconfig or devicetree therefore surfaces during the CMake phase, before a
+      single <code>.c</code> file has been compiled.</li>
+</ul>
+
+<h2>An application is a handful of files</h2>
+
+<p>A Zephyr application is not a project inside the Zephyr tree. It is a small directory of
+your own that points at the tree:</p>
+
+<pre><code>07_debug/
+├── CMakeLists.txt                     four lines: find Zephyr, add src/main.c
+├── prj.conf                           Kconfig: which software features are built in
+├── app.overlay                        devicetree: hardware for every board
+├── boards/
+│   ├── xiao_ble_nrf52840.overlay      devicetree, this board only
+│   └── xiao_ble_nrf52840.conf         Kconfig, this board only
+├── support/
+│   └── openocd.cfg                    how the debug probe reaches the chip
+└── src/
+    └── main.c                         your code</code></pre>
+
+<p>The file names are not a convention you can ignore: Zephyr picks up
+<code>boards/&lt;board&gt;.overlay</code> and <code>boards/&lt;board&gt;.conf</code>
+automatically, where <code>&lt;board&gt;</code> is the build target with
+<code>/</code> replaced by <code>_</code>. Build for <code>xiao_ble/nrf52840</code> and
+those two files are merged in; build for <code>qemu_cortex_m3</code> and they are ignored.
+That is the whole portability trick.</p>
+
+<h2>Devicetree answers "what hardware", Kconfig answers "which software"</h2>
+
+<p>These two are the pair people mix up most, so keep the question in mind rather than the
+file name.</p>
+
+<table>
+  <tr><th>Devicetree</th><th>Kconfig</th></tr>
+  <tr>
+    <td><code>.dts</code>, <code>.dtsi</code>, <code>app.overlay</code></td>
+    <td><code>prj.conf</code>, <code>*.conf</code></td>
+  </tr>
+  <tr>
+    <td>What hardware is there, where is it wired, how is it configured?</td>
+    <td>Which software features are compiled into the image?</td>
+  </tr>
+  <tr>
+    <td>Becomes C macros at build time: <code>DT_ALIAS(led0)</code></td>
+    <td>Becomes <code>CONFIG_</code> symbols: <code>CONFIG_SHELL=y</code></td>
+  </tr>
+  <tr>
+    <td>Check the merged result in <code>build/zephyr/zephyr.dts</code></td>
+    <td>Check and explore with <code>west build -t menuconfig</code></td>
+  </tr>
+</table>
+
+<h3>A devicetree overlay, in full</h3>
+
+<p>Adding a Bosch BME280 temperature sensor on the I2C bus is one node. No driver code, no
+init call, no address in your C file:</p>
+
+<pre><code>&amp;i2c1 {
+    status = "okay";
+    clock-frequency = &lt;I2C_BITRATE_STANDARD&gt;;
+
+    bme280: bme280@76 {
+        compatible = "bosch,bme280";
+        reg = &lt;0x76&gt;;                  /* the sensor's I2C address */
+        status = "okay";
+    };
+};</code></pre>
+
+<p>Your application then asks for the node, not for a bus and an address:</p>
+
+<pre><code>const struct device *dev = DEVICE_DT_GET_ANY(bosch_bme280);
+
+if (!device_is_ready(dev)) {
+    printk("BME280 not ready\n");
+    return 0;
+}</code></pre>
+
+<p>Move the sensor to another bus or another board and you edit the overlay, not
+<code>main.c</code>. Step 5 of the workshop does the same thing with a configuration value
+rather than a sensor: the fever threshold lives in <code>app.overlay</code>, and changing it
+never touches a line of C.</p>
+
+<h2>QEMU: the whole workshop without hardware</h2>
+
+<p>Steps 1 to 5 and the debugging in step 7 run on <code>qemu_cortex_m3</code>, an emulated
+ARM Cortex-M3. The firmware is the real thing, built with the real toolchain and linked
+against the real RTOS. Only the silicon is emulated.</p>
+
+<pre><code>cd ~/zephyrproject &amp;&amp; source .venv/bin/activate
+cd apps/02_superloop
+west build -b qemu_cortex_m3
+west build -t run                 # quit with Ctrl-A, then X</code></pre>
+
+<p>Switching apps or boards and the build acts strange? <code>west build -p</code> forces a
+pristine build, the Zephyr equivalent of <code>rm -rf build</code>.</p>
+
+<h3>Debugging on QEMU</h3>
+
+<p>Two terminals, both in the app directory with the venv active:</p>
+
+<pre><code># terminal 1
+west build -t debugserver_qemu           # QEMU starts and waits on port 1234
+
+# terminal 2
+~/zephyr-sdk-1.0.1/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb build/zephyr/zephyr.elf
+(gdb) target remote :1234
+(gdb) break average_mdeg
+(gdb) continue
+(gdb) next
+(gdb) print sum</code></pre>
+
+<div class="note">
+  <strong>Not <code>west debug</code> on QEMU.</strong> QEMU boards ship no
+  <code>runners.yaml</code>, so <code>west debug</code> stops with
+  <em>no runners.yaml found</em>. The <code>debugserver_qemu</code> target above is the way in.
+  On real hardware <code>west debug</code> is exactly right.
+</div>
+
+<h3>What QEMU will not do for you</h3>
+
+<ul>
+  <li><strong>No LEDs, no pins.</strong> <code>qemu_cortex_m3</code> has no <code>led0</code>
+      alias, so <code>06_blinky</code> does not even compile for it. The error
+      (<code>__device_dts_ord_... undeclared</code>) is the classic devicetree message: the
+      node you asked for is not in this board's tree.</li>
+  <li><strong>No threads in GDB.</strong> The QEMU gdbstub shows one CPU. Thread awareness
+      needs a probe that reads Zephyr's thread list, which is step 7 on the XIAO.</li>
+  <li><strong>Time is not wall time.</strong> Timestamps are consistent with each other, but
+      25 emulated seconds can pass in 6 real ones. Not a bug.</li>
+</ul>
+
+<h2>From QEMU to the real board</h2>
+
+<p>One argument changes. Everything else stays:</p>
+
+<table>
+  <tr><th>&nbsp;</th><th>QEMU</th><th>XIAO nRF52840</th></tr>
+  <tr><td>Build</td><td><code>west build -b qemu_cortex_m3</code></td><td><code>west build -b xiao_ble/nrf52840</code></td></tr>
+  <tr><td>Run</td><td><code>west build -t run</code></td><td>drag <code>zephyr.uf2</code>, or <code>west flash -r pyocd</code></td></tr>
+  <tr><td>Debug</td><td><code>west build -t debugserver_qemu</code></td><td><code>west debug -r pyocd</code></td></tr>
+  <tr><td>Console</td><td>the terminal</td><td>USB serial at 115200 baud</td></tr>
+</table>
+
+<p>Flashing over SWD with a probe writes the application at <code>0x27000</code>, above the
+region the UF2 bootloader occupies, so only the sectors being written are erased and
+double-tap-and-drag keeps working afterwards.</p>
+
+<h2>Where to read on</h2>
+
+<ul>
+  <li><a href="https://docs.zephyrproject.org/latest/develop/getting_started/index.html">Zephyr Getting Started</a></li>
+  <li><a href="https://docs.zephyrproject.org/latest/kernel/services/index.html">Kernel services: threads, queues, timers</a></li>
+  <li><a href="https://docs.zephyrproject.org/latest/build/dts/intro.html">Introduction to devicetree</a></li>
+  <li><a href="https://academy.nordicsemi.com/">Nordic DevAcademy, free Zephyr course</a></li>
+</ul>
+
+<footer>
+  <p><strong>Credits.</strong> The overview and the layer diagram follow
+  P. Bertoleti, "Zephyr RTOS", <em>Circuit Cellar</em> 405 (November 2024). One caution if you read the article
+  itself: in one place it calls an overlay file a <code>.conf</code> file, where it should say
+  <code>.overlay</code>. The figures here are redrawn, and the examples, measurements and commands are from this workshop's own
+  applications on <code>qemu_cortex_m3</code>, the Seeed XIAO nRF52840 and the Seeed Studio
+  XIAO Debug Mate. The Zephyr name and logo are marks of the Linux Foundation.</p>
+  <p>Zephyr Workshop, Programming 6, Software Engineering, HAN University of Applied
+  Sciences. Johan Korten, v1.0, December 2026. Written for Zephyr v4.2.0.</p>
+</footer>
+
+</div>
+</body>
+</html>
