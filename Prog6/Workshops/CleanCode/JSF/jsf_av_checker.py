@@ -413,7 +413,15 @@ class JsfChecker:
                     if not nxt.startswith('{'):
                         self.add("59", i, "Body of 'else' is not enclosed in braces")
             # AV Rule 160: assignment inside a condition / nested assignment
-            if re.search(r'\b(?:if|while)\s*\((?:[^()=!<>]|\([^()]*\))*(?<![=!<>])=(?!=)', s) or \
+            cond = re.search(r'\b(?:if|while)\s*\((.*)$', s)
+            cond_text = ''
+            if cond:
+                tail, d, k = cond.group(1), 1, 0
+                while k < len(tail) and d:
+                    d += {'(': 1, ')': -1}.get(tail[k], 0)
+                    k += 1
+                cond_text = tail[:k]
+            if re.search(r'(?<![=!<>])=(?!=)', cond_text) or \
                     re.search(r'\breturn\b[^;]*(?<![=!<>])=(?!=)', s) or \
                     re.search(r'(?<![=!<>+\-*/%&|^])=(?!=)[^;,]*(?<![=!<>+\-*/%&|^])=(?!=)', re.sub(r'\bfor\s*\(.*', '', s)):
                 self.add("160", i, "Assignment used inside an expression")
@@ -635,10 +643,13 @@ class JsfChecker:
             if re.search(r'\boperator\s*(?:&&|\|\|)\s*\(', s) or re.search(r'\boperator\s*&\s*\(\s*\)', s):
                 self.add("159", i, "Overloading of &&, || or unary &")
             # AV Rule 186: unreachable code after return
-            if re.match(r'return\b', s) and i < len(self.code):
+            jump = re.match(r'(return|goto|break|continue|throw)\b', s)
+            prev = next((self.code[j].strip() for j in range(i - 2, -1, -1) if self.code[j].strip()), '')
+            conditional = re.match(r'^(?:\}\s*)?(?:if|else\s+if|while|for)\b.*\)\s*$|^(?:\}\s*)?else\s*$', prev) is not None
+            if jump and not conditional and s.endswith(';') and i < len(self.code):
                 nxt = self.code[i].strip()
-                if nxt and not re.match(r'[}#]|case\b|default\b|else\b', nxt):
-                    self.add("186", i + 1, "Statement after return is unreachable")
+                if nxt and not re.match(r'[}#]|case\b|default\b|else\b|\w+\s*:\s*$', nxt):
+                    self.add("186", i + 1, f"Statement after '{jump.group(1)}' is unreachable")
             depth += line.count('{') - line.count('}')
             while class_depths and depth <= class_depths[-1]:
                 class_depths.pop()

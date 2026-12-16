@@ -261,15 +261,19 @@ class Chapter0Checker(RuleChecker):
         """Rule 0.0.1: No unreachable statements"""
         for i, line in enumerate(lines, 1):
             if i < len(lines):
-                # Code after return
-                if re.search(r'^\s*return\b', line) and not re.search(r'\b(?:if|else|case|default)\b|\?', line):
+                # Code after a jump statement (return, goto, break, continue, throw)
+                jump = re.match(r'^\s*(return|goto|break|continue|throw)\b', line)
+                # a jump that is itself the brace-less body of if/else/while/for is conditional
+                prev = next((lines[j].strip() for j in range(i - 2, -1, -1) if lines[j].strip()), '')
+                conditional = re.match(r'^(?:\}\s*)?(?:if|else\s+if|while|for)\b.*\)\s*$|^(?:\}\s*)?else\s*$', prev) is not None
+                if jump and not conditional and not re.search(r'\b(?:if|else|case|default)\b|\?', line) and line.rstrip().endswith(';'):
                     next_line = lines[i].strip() if i < len(lines) else ""
-                    if next_line and not re.match(r'[}#]|//|case\b|default\b|else\b', next_line):
+                    if next_line and not re.match(r'[}#]|//|case\b|default\b|else\b|\w+\s*:\s*$', next_line):
                         rule = self.rule_db.get_or_create_rule(
                             "0.0.1", Priority.REQUIRED, "No unreachable statements", "4.0")
                         self.add_violation_with_rule(
                             rule, file_path, i+1, lines[i],
-                            "Code after return statement is unreachable"
+                            f"Statement after '{jump.group(1)}' is unreachable"
                         )
 
     def check_invariant_conditions(self, file_path: str, lines: List[str]):
@@ -1014,12 +1018,45 @@ class Chapter9Checker(RuleChecker):
         self.violations = []
         self.check_expression_statements(file_path, lines)
         self.check_compound_statements(file_path, lines)
+        self.check_bodies_are_compound(file_path, lines)
         self.check_if_statements(file_path, lines)
         self.check_switch_statements(file_path, lines)
         self.check_for_statements(file_path, lines)
         self.check_goto_statements(file_path, lines)
         self.check_return_statements(file_path, lines)
         return self.violations
+
+    def check_bodies_are_compound(self, file_path: str, lines: List[str]):
+        """Rule 9.3.1: the body of an iteration or selection statement shall be a compound statement"""
+        n = len(lines)
+        for i, line in enumerate(lines, 1):
+            s = re.sub(r'//.*$', '', line).strip()
+            m = re.match(r'^(?:\}\s*)?(if|else\s+if|while|for)\b\s*\((.*)$', s)
+            keyword, after = None, None
+            if m:
+                tail, d, k = m.group(2), 1, 0
+                while k < len(tail) and d:
+                    d += {'(': 1, ')': -1}.get(tail[k], 0)
+                    k += 1
+                if d:
+                    continue  # condition continues on the next line; skip (conservative)
+                keyword, after = m.group(1), tail[k:].strip()
+            else:
+                e = re.match(r'^(?:\}\s*)?else\b(?!\s*if\b)\s*(.*)$', s)
+                if e:
+                    keyword, after = 'else', e.group(1).strip()
+            if keyword is None:
+                continue
+            if after and not after.startswith('{') and after != ';':
+                self.add_violation_with_rule(
+                    self.rule_db.get_or_create_rule("9.3.1", Priority.REQUIRED, "Bodies shall be compound statements", "4.9"),
+                    file_path, i, line, f"Body of '{keyword}' is not enclosed in braces")
+            elif not after:
+                nxt = next((lines[j].strip() for j in range(i, n) if lines[j].strip()), '')
+                if nxt and not nxt.startswith('{'):
+                    self.add_violation_with_rule(
+                        self.rule_db.get_or_create_rule("9.3.1", Priority.REQUIRED, "Bodies shall be compound statements", "4.9"),
+                        file_path, i, line, f"Body of '{keyword}' is not enclosed in braces")
 
     def check_expression_statements(self, file_path: str, lines: List[str]):
         """Rule 9.2.1: No explicit type conversion as statement"""
