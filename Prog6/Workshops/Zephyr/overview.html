@@ -111,6 +111,71 @@ architecture diagram. Steps 3 and 4 live in the kernel band, step 5 in the drive
 devicetree row below it, and <code>west</code> is the line underneath everything.</figcaption>
 </figure>
 
+<h2>Arduino on steroids?</h2>
+
+<p>It is a fair description, because the core idea is the same: write the application once
+and run it on many boards. Zephyr takes that idea considerably further, all the way to
+firmware you can ship.</p>
+
+<p>What the two share:</p>
+
+<ul>
+  <li><strong>Hardware abstraction.</strong> Arduino gives you
+      <code>digitalWrite(13, HIGH)</code> on any board; Zephyr gives you
+      <code>gpio_pin_set_dt(&amp;led, 1)</code> on any board.</li>
+  <li><strong>One tool for everything.</strong> <code>arduino-cli compile</code> and
+      <code>upload</code> do roughly what <code>west build</code> and
+      <code>west flash</code> do. You never call the toolchain yourself.</li>
+  <li><strong>An ecosystem of the same shape.</strong> Board packages and libraries become
+      board definitions and modules; the example sketches become the
+      <code>samples/</code> tree.</li>
+</ul>
+
+<p>Where the steroids come in:</p>
+
+<table>
+  <tr><th>&nbsp;</th><th>Arduino</th><th>Zephyr</th></tr>
+  <tr>
+    <td>Execution model</td>
+    <td><code>setup()</code> and <code>loop()</code>, one super-loop</td>
+    <td>Threads with priorities, preemption, mutexes, semaphores, message queues</td>
+  </tr>
+  <tr>
+    <td>Hardware description</td>
+    <td>Pin numbers written into the sketch</td>
+    <td>Devicetree, validated while you compile. Another board is another overlay</td>
+  </tr>
+  <tr>
+    <td>What lands in the image</td>
+    <td>Whatever the core and the libraries pull in</td>
+    <td>Kconfig selects the features you asked for and nothing else</td>
+  </tr>
+  <tr>
+    <td>Connectivity</td>
+    <td>A library per shield, of mixed quality</td>
+    <td>BLE, IPv4 and IPv6, Thread, LoRaWAN and USB in the tree</td>
+  </tr>
+  <tr>
+    <td>Product features</td>
+    <td>Rarely present</td>
+    <td>Firmware update with MCUboot, logging, shell, memory protection, power management</td>
+  </tr>
+  <tr>
+    <td>Quality process</td>
+    <td>Hobby to prototype</td>
+    <td>Twister test framework, CI, LTS releases, a security process, commercial use</td>
+  </tr>
+</table>
+
+<p>The other side of that coin is the learning curve. Instead of one <code>.ino</code> file
+you deal with CMake, Kconfig, devicetree and a larger API, and blinking an LED costs
+noticeably more lines. Step 6 of this workshop is exactly that trade: more boilerplate in
+return for a <code>main.c</code> that never names a pin.</p>
+
+<p>There is a neat illustration of how close the two have become: Arduino is moving its
+Mbed-based cores onto Zephyr (<code>ArduinoCore-zephyr</code>). You keep the familiar Arduino
+API on top, and Zephyr does the work underneath.</p>
+
 <h2>West, CMake, Kconfig and Ninja</h2>
 
 <p>Four names that are easy to confuse. They are layers that call each other, with
@@ -209,6 +274,152 @@ from C++ like any other.</p>
 and patterns you learned in C++ do not disappear here: they move into how you cut the system
 into threads and how little those threads know about each other.</p>
 
+<h2>West, the meta-tool, in more detail</h2>
+
+<h3>The workspace</h3>
+
+<p><code>west init</code> creates a workspace: a directory whose top is marked by
+<code>.west/</code>, the way a git repository is marked by <code>.git/</code>. Every west
+command walks up from where you are until it finds that directory, which is why west only
+works inside a workspace.</p>
+
+<pre><code>zephyrproject/              the workspace top directory
+├── .west/config            where the manifest is. This marks the top
+├── zephyr/                 the manifest repository, holds west.yml
+├── modules/
+│   ├── hal/espressif/
+│   ├── hal/rpi_pico/
+│   └── bootloader/mcuboot/
+└── your-app/               optional, may also live outside</code></pre>
+
+<p><code>west: unknown command 'build'</code> almost always means you are outside a
+workspace. <code>west topdir</code> tells you where it thinks the root is.</p>
+
+<h3>The manifest</h3>
+
+<p><code>west.yml</code> lists which repositories to fetch, from where, at which revision
+and into which path.</p>
+
+<pre><code>manifest:
+  remotes:
+    - name: zephyrproject-rtos
+      url-base: https://github.com/zephyrproject-rtos
+
+  projects:
+    - name: zephyr
+      remote: zephyrproject-rtos
+      revision: v4.2.0          # a tag or a hash, never main in a product
+      import:
+        name-allowlist:         # only the modules you actually need
+          - hal_rpi_pico
+          - mcuboot
+
+  self:
+    path: pulse-counter         # where this manifest repository itself lives</code></pre>
+
+<table>
+  <tr><th>Concept</th><th>Meaning</th></tr>
+  <tr><td><code>remotes</code></td><td>Base URLs, so you do not repeat them per project</td></tr>
+  <tr><td><code>revision</code></td><td>Tag, branch or commit hash. A tag or hash is what makes a build reproducible</td></tr>
+  <tr><td><code>import</code></td><td>Take over the projects from that repository's own manifest. This is how you inherit Zephyr's modules</td></tr>
+  <tr><td><code>name-allowlist</code></td><td>A filter on that import, so you do not download sixty HALs you never use</td></tr>
+  <tr><td><code>self</code></td><td>Settings for the manifest repository itself</td></tr>
+</table>
+
+<h3>T1 and T2: two ways to set up</h3>
+
+<p><strong>T1, Zephyr is the manifest repository.</strong> What the getting started guide
+does, and what this workshop does:</p>
+
+<pre><code>west init ~/zephyrproject
+west update</code></pre>
+
+<p>Quick to get going. The downside is that your application is a guest in someone else's
+workspace, and the Zephyr version is whatever happens to be checked out.</p>
+
+<p><strong>T2, your own repository is the manifest.</strong> What a product, a graduation
+project or a course assignment should use:</p>
+
+<pre><code>west init -m https://github.com/you/pulse-counter ~/pc-workspace
+west update</code></pre>
+
+<p>Now your repository holds the <code>west.yml</code> that pins Zephyr and the modules.
+One <code>git clone</code> plus <code>west update</code> and everyone has an identical
+environment, this year and next year.</p>
+
+<h3>Commands for the repositories</h3>
+
+<table>
+  <tr><th>Command</th><th>What it does</th></tr>
+  <tr><td><code>west update</code></td><td>Fetch and check out every project at the pinned revision</td></tr>
+  <tr><td><code>west list</code></td><td>Every project, with path and revision</td></tr>
+  <tr><td><code>west status</code>, <code>west diff</code></td><td>git status and git diff across all repositories at once</td></tr>
+  <tr><td><code>west compare</code>, <code>west grep</code></td><td>How your tree differs from the manifest; grep across every project</td></tr>
+  <tr><td><code>west forall -c "cmd"</code></td><td>Run one shell command in every project</td></tr>
+  <tr><td><code>west manifest --freeze</code></td><td>The manifest with every revision replaced by an exact hash</td></tr>
+  <tr><td><code>west config</code>, <code>west topdir</code></td><td>Read and write settings; print the workspace root</td></tr>
+</table>
+
+<div class="note">
+  <strong>west update leaves projects in detached HEAD</strong> at the pinned revision. If
+  you edit something inside a module, make a branch first, or the next
+  <code>west update</code> leaves your work dangling.
+</div>
+
+<h3>west build, and the options worth knowing</h3>
+
+<table>
+  <tr><th>Option</th><th>Meaning</th></tr>
+  <tr><td><code>-b &lt;board&gt;</code></td><td>Target board</td></tr>
+  <tr><td><code>-p auto</code>, <code>-p always</code></td><td>Pristine build. <code>auto</code> only when needed, for instance after switching boards</td></tr>
+  <tr><td><code>-d &lt;dir&gt;</code></td><td>Another build directory, so two boards can live side by side</td></tr>
+  <tr><td><code>-t &lt;target&gt;</code></td><td>Run a Ninja target: <code>menuconfig</code>, <code>guiconfig</code>, <code>ram_report</code>, <code>rom_report</code></td></tr>
+  <tr><td><code>-S &lt;snippet&gt;</code></td><td>Apply a snippet: a reusable bundle of Kconfig and devicetree settings</td></tr>
+  <tr><td><code>--sysbuild</code></td><td>Build several images together, for example MCUboot plus your application</td></tr>
+  <tr><td><code>-- &lt;args&gt;</code></td><td>Everything after <code>--</code> goes straight to CMake, such as <code>-DEXTRA_CONF_FILE=debug.conf</code></td></tr>
+</table>
+
+<p><code>ram_report</code> and <code>rom_report</code> deserve more use than they get: they
+show, per symbol, where your flash and your RAM went.</p>
+
+<h3>Flashing and debugging</h3>
+
+<pre><code>west flash                  the board's default runner
+west flash -r openocd       force another runner
+west debug                  build if needed, flash, start GDB
+west debugserver            only the GDB server, attach your own IDE
+west attach                 GDB on a running target, without flashing</code></pre>
+
+<p>Which runners exist is decided by the board, in its <code>board.cmake</code>. After a
+build, <code>build/zephyr/runners.yaml</code> shows exactly what west is going to do, which
+is the first place to look when a runner behaves unexpectedly.</p>
+
+<h3>Beyond build and flash</h3>
+
+<table>
+  <tr><th>Command</th><th>What it does</th></tr>
+  <tr><td><code>west boards</code>, <code>west shields</code></td><td>What this Zephyr supports. Filter with <code>-n</code></td></tr>
+  <tr><td><code>west twister</code></td><td>The test framework that guards every pull request. You can run it yourself</td></tr>
+  <tr><td><code>west blobs fetch &lt;module&gt;</code></td><td>Binary blobs some HALs need, required for ESP32</td></tr>
+  <tr><td><code>west sdk install</code>, <code>west packages pip --install</code></td><td>The toolchain, and the Python requirements of Zephyr and its modules</td></tr>
+  <tr><td><code>west spdx</code>, <code>west sign</code></td><td>A software bill of materials; signing an image for MCUboot</td></tr>
+  <tr><td><code>west zephyr-export</code></td><td>Register Zephyr so plain <code>cmake</code> can find it</td></tr>
+</table>
+
+<h3>Configuration</h3>
+
+<p><code>west config</code> has three levels and the most specific one wins: system, global
+(<code>~/.westconfig</code>) and local (<code>&lt;workspace&gt;/.west/config</code>).</p>
+
+<pre><code>west config build.board qemu_cortex_m3        a default board, so you can drop -b
+west config build.pristine auto               always -p auto
+west config update.narrow true                fetch only the pinned revision, faster</code></pre>
+
+<p>Three habits worth keeping: pin a tag or a hash rather than <code>main</code>, use a
+<code>name-allowlist</code> so a <code>west update</code> stays a download and not an
+afternoon, and run <code>west manifest --freeze</code> before you archive a release or a
+measurement, so you can reconstruct later which code produced which data.</p>
+
 <h2>An application is a handful of files</h2>
 
 <p>A Zephyr application is not a project inside the Zephyr tree. It is a small directory of
@@ -258,6 +469,154 @@ file name.</p>
   </tr>
 </table>
 
+<h3>Why it exists</h3>
+
+<p>Without a devicetree, hardware facts end up spread through your C code:</p>
+
+<pre><code>#define LED_PORT  GPIOA
+#define LED_PIN   5
+#define I2C_ADDR  0x76</code></pre>
+
+<p>Move to another board and you are editing C, and usually adding an <code>#ifdef</code>
+as well. With a devicetree you write <code>DT_ALIAS(led0)</code> and the board description
+supplies the pin.</p>
+
+<h3>Nodes, labels and properties</h3>
+
+<p>A devicetree is a tree of nodes, and every node carries properties:</p>
+
+<pre><code>/ {                                   /* the root node */
+    leds {
+        compatible = "gpio-leds";
+        led0: led_0 {                 /* led0 is a label, led_0 the node name */
+            gpios = &lt;&amp;gpio0 2 GPIO_ACTIVE_HIGH&gt;;
+            label = "Breathing light";
+        };
+    };
+
+    aliases {
+        led0 = &amp;led0;                 /* the generic name the application uses */
+    };
+
+    chosen {
+        zephyr,console = &amp;uart0;      /* system-wide choices */
+    };
+};
+
+&amp;i2c0 {                               /* refer to an existing node by its label */
+    status = "okay";
+};</code></pre>
+
+<table>
+  <tr><th>Concept</th><th>Meaning</th></tr>
+  <tr><td>node</td><td>One piece of hardware: a UART, a sensor, an LED</td></tr>
+  <tr><td><code>led0:</code></td><td>A label, the handle you refer to the node by from elsewhere</td></tr>
+  <tr><td><code>&amp;label</code></td><td>A reference to a node, called a phandle</td></tr>
+  <tr><td><code>compatible</code></td><td>Which driver fits this node. The most important property there is</td></tr>
+  <tr><td><code>status</code></td><td><code>"okay"</code> enables the node, <code>"disabled"</code> leaves it out entirely</td></tr>
+  <tr><td><code>reg</code></td><td>An address: a register on the SoC, or an address on an I2C or SPI bus</td></tr>
+  <tr><td><code>&lt;&amp;gpio0 2 GPIO_ACTIVE_HIGH&gt;</code></td><td>Phandle plus specifier: controller, pin, polarity</td></tr>
+  <tr><td><code>aliases</code>, <code>chosen</code></td><td>Board-independent names such as <code>led0</code>, and system-wide choices</td></tr>
+</table>
+
+<h3>Layering: chip, board, your project</h3>
+
+<p>The devicetree you build against is stacked from several files, and the later ones
+override the earlier ones:</p>
+
+<pre><code>SoC .dtsi                 what is inside the chip, most of it disabled
+   |  #include
+Board .dts                what is on the board: LEDs, buttons, enabled peripherals
+   |
+Overlay(s)                your project: another pin, an extra sensor, on or off
+   |
+build/zephyr/zephyr.dts   the merged result, and the truth</code></pre>
+
+<p>Zephyr picks overlays up by name, <code>boards/&lt;board&gt;.overlay</code> and
+<code>app.overlay</code>, and you can hand it more with
+<code>-DEXTRA_DTC_OVERLAY_FILE=...</code>. With <code>/delete-property/</code> and
+<code>/delete-node/</code> you can also take things away. This layering is what makes an
+application portable: one <code>src/</code> with three overlays for ESP32, ESP32-C3 and
+RP2040.</p>
+
+<h3>Bindings: the schema behind it</h3>
+
+<p>A devicetree on its own is free text. What gives it structure is a binding: a YAML file
+under <code>dts/bindings/</code> that belongs to a <code>compatible</code> string and
+declares which properties are required and what type each one has.</p>
+
+<pre><code>compatible: "bosch,bme280"
+include: [sensor-device.yaml, i2c-device.yaml]</code></pre>
+
+<p>Forget <code>reg</code>, or give a property the wrong type, and the build fails. You see
+the mistake while you compile, instead of debugging a sensor that stays silent.</p>
+
+<h3>From devicetree to C</h3>
+
+<p>During the CMake phase the merged tree becomes <code>devicetree_generated.h</code>, a
+large header full of macros. You never read those macros; you use the API:</p>
+
+<pre><code>/* by alias: portable, prefer this one */
+static const struct gpio_dt_spec led =
+        GPIO_DT_SPEC_GET(DT_ALIAS(led0), gpios);
+
+/* by node label, or the first enabled instance of a compatible */
+const struct device *uart = DEVICE_DT_GET(DT_NODELABEL(uart1));
+const struct device *bme  = DEVICE_DT_GET_ONE(bosch_bme280);
+
+/* reading a property */
+#define BAUD DT_PROP(DT_NODELABEL(uart1), current_speed)</code></pre>
+
+<p>Note the name conversion: <code>bosch,bme280</code> becomes
+<code>bosch_bme280</code> and <code>current-speed</code> becomes
+<code>current_speed</code>, because C allows neither a comma nor a hyphen in an identifier.
+Because everything resolves to macros, nothing is parsed while the program runs. It is all
+fixed into constants in flash.</p>
+
+<h3>How the driver ends up in your image</h3>
+
+<p>This is where devicetree and Kconfig meet, and where most people get stuck:</p>
+
+<ol>
+  <li>You add a node with <code>compatible = "bosch,bme280"</code> and
+      <code>status = "okay"</code>.</li>
+  <li>Zephyr generates the Kconfig symbol <code>DT_HAS_BOSCH_BME280_ENABLED=y</code>.</li>
+  <li>The driver's option <code>CONFIG_BME280</code> depends on that symbol and defaults to
+      on, as long as <code>CONFIG_SENSOR=y</code>.</li>
+  <li>At boot the driver creates a <code>struct device</code> for every enabled node.</li>
+</ol>
+
+<p>The node being present is not enough, and the driver being enabled is not enough either.
+Both have to be true.</p>
+
+<h3>Compile time, not boot time</h3>
+
+<table>
+  <tr><th>&nbsp;</th><th>Linux</th><th>Zephyr</th></tr>
+  <tr><td>When it is processed</td><td>At boot: the bootloader hands a binary <code>.dtb</code> to the kernel</td><td>While compiling: the tree becomes C macros</td></tr>
+  <tr><td>Runtime cost</td><td>A parser in the kernel, RAM for the tree</td><td>None</td></tr>
+  <tr><td>Changing it</td><td>Swap the <code>.dtb</code>, or load overlays at runtime</td><td>Rebuild</td></tr>
+  <tr><td>Mistakes</td><td>Visible after boot</td><td>The build fails</td></tr>
+</table>
+
+<p>The syntax is nearly the same. Zephyr gives up flexibility at runtime and gets zero
+overhead and early errors in return, which is the right trade on a microcontroller with a
+few dozen kilobytes of RAM.</p>
+
+<h3>Four things to check first</h3>
+
+<ul>
+  <li>Read <code>build/zephyr/zephyr.dts</code>. That is the truth after all the merging.
+      Check there first that your node exists and says <code>status = "okay"</code>.</li>
+  <li><code>west build -t menuconfig</code> tells you whether the driver option you expected
+      actually came on.</li>
+  <li><code>__device_dts_ord_N</code> in an error means you are referencing a node that does
+      not exist or is disabled. Look <code>N</code> up in
+      <code>devicetree_generated.h</code> to see which node it is.</li>
+  <li>Use <code>DT_ALIAS</code> in applications, not <code>DT_NODELABEL</code>.
+      Board-specific labels belong in overlays; generic aliases keep your code portable.</li>
+</ul>
+
 <h3>A devicetree overlay, in full</h3>
 
 <p>Adding a Bosch BME280 temperature sensor on the I2C bus is one node. No driver code, no
@@ -287,6 +646,164 @@ if (!device_is_ready(dev)) {
 <code>main.c</code>. Step 5 of the workshop does the same thing with a configuration value
 rather than a sensor: the fever threshold lives in <code>app.overlay</code>, and changing it
 never touches a line of C.</p>
+
+<h2>Kconfig, the other half</h2>
+
+<h3>Why it exists</h3>
+
+<p>Zephyr holds thousands of features and a small MCU has room for a fraction of them. You
+do not want everything compiled in just in case, and you do not want to hand-manage a pile
+of <code>#define ENABLE_X</code> lines either, because features depend on each other:
+logging needs a backend, BLE needs certain kernel options, a sensor driver needs the I2C
+subsystem. Kconfig gives you one list of options with types, defaults and help text,
+dependencies that are enforced for you, and a binary in which everything you did not select
+does not exist at all. That last part is why Zephyr fits in a few kilobytes.</p>
+
+<h3>Two kinds of files</h3>
+
+<table>
+  <tr><th>File</th><th>Who writes it</th><th>Contents</th></tr>
+  <tr>
+    <td><code>Kconfig</code></td>
+    <td>Zephyr, driver authors, and you for your own options</td>
+    <td>Definitions: which symbols exist, their type, default, dependencies, help text</td>
+  </tr>
+  <tr>
+    <td><code>prj.conf</code> and friends</td>
+    <td>You, the application developer</td>
+    <td>Assignments: <code>CONFIG_X=y</code>, the values you want</td>
+  </tr>
+</table>
+
+<p>A Kconfig file defines which symbols exist. <code>prj.conf</code> assigns values to
+them.</p>
+
+<h3>A definition</h3>
+
+<pre><code>config PULSE_COUNTER
+    bool "Enable pulse counter"       # the prompt is what makes it settable
+    depends on GPIO
+    select COUNTER_HELPERS
+    help
+      Counts pulses on the pulse input via GPIO interrupts.
+
+config PULSE_DEBOUNCE_MS
+    int "Debounce time in ms"
+    default 1000
+    range 10 5000
+    depends on PULSE_COUNTER</code></pre>
+
+<table>
+  <tr><th>Concept</th><th>Meaning</th></tr>
+  <tr><td><code>config X</code></td><td>Defines the symbol <code>CONFIG_X</code></td></tr>
+  <tr><td>Type</td><td><code>bool</code>, <code>int</code>, <code>hex</code>, <code>string</code></td></tr>
+  <tr><td>Prompt</td><td>The text after the type. Without it the symbol is invisible and you cannot set it</td></tr>
+  <tr><td><code>default</code></td><td>The value when nobody chooses. May be conditional: <code>default y if BOARD_X</code></td></tr>
+  <tr><td><code>depends on</code></td><td>Available only when the condition holds, otherwise forced to <code>n</code></td></tr>
+  <tr><td><code>select</code></td><td>Forces another symbol to <code>y</code>, ignoring that symbol's own dependencies</td></tr>
+  <tr><td><code>imply</code></td><td>A weak select: sets the default to <code>y</code>, leaves it switchable</td></tr>
+  <tr><td><code>range</code>, <code>choice</code></td><td>Allowed range for numbers; exactly one option out of a set</td></tr>
+</table>
+
+<p><code>depends on</code> is the safe one. <code>select</code> ignores the dependencies of
+the symbol it switches on and can therefore produce a configuration that does not build.
+Keep it for hidden helper symbols, the ones without a prompt.</p>
+
+<h3>Where the values come from</h3>
+
+<pre><code>Kconfig defaults          from every Kconfig file in the tree
+   |
+Board _defconfig          what this board needs as a minimum
+   |
+prj.conf                  your project, every target
+   |
+boards/&lt;board&gt;.conf       your project, this target only
+   |
+EXTRA_CONF_FILE           extra fragments: debug.conf, release.conf
+   |
+-DCONFIG_X=y              on the command line, for a quick experiment
+   |
+build/zephyr/.config      the result, after dependencies are resolved</code></pre>
+
+<p>A useful pattern is a <code>debug.conf</code> with logging, asserts and the shell next to
+a <code>release.conf</code> without them, chosen at build time with
+<code>west build -- -DEXTRA_CONF_FILE=debug.conf</code>.</p>
+
+<div class="note">
+  <strong>Kconfig has the last word.</strong> If a dependency is not met, Kconfig sets the
+  symbol to <code>n</code> regardless of your line, and reports it:
+  <code>warning: LOG ... was assigned the value 'y' but got the value 'n'. Check these
+  unsatisfied dependencies</code>. That warning is the most common reason a setting appears
+  to do nothing. A symbol that does not exist at all stops the build:
+  <code>attempt to assign the value 'y' to the undefined symbol DOES_NOT_EXIST</code>,
+  followed by <em>Aborting due to Kconfig warnings</em>. Which is exactly what you want when
+  a model invented the option for you.
+</div>
+
+<h3>From Kconfig to C and CMake</h3>
+
+<p>The build writes two things: <code>build/zephyr/.config</code>, readable and the truth
+after merging, and <code>autoconf.h</code> with the <code>CONFIG_</code> macros, included
+in every source file automatically.</p>
+
+<pre><code>/* preferred: the compiler checks this code, then removes it */
+if (IS_ENABLED(CONFIG_PULSE_COUNTER)) {
+        pulse_counter_init();
+}
+
+/* only where the code cannot exist without the option */
+#ifdef CONFIG_PULSE_COUNTER
+#include "pulse_counter.h"
+#endif
+
+/* using a value */
+k_timer_start(&amp;debounce, K_MSEC(CONFIG_PULSE_DEBOUNCE_MS), K_NO_WAIT);</code></pre>
+
+<p>Prefer <code>IS_ENABLED()</code> over <code>#ifdef</code>. A <code>bool</code> set to
+<code>n</code> does not appear in <code>autoconf.h</code> at all, so the compiler never
+compiles the code behind an <code>#ifdef</code>, and it can break without anyone noticing.
+With
+<code>IS_ENABLED()</code> it is checked on every build and then dropped as dead code. That is
+a correctness argument, not a style preference.</p>
+
+<p>CMake has the same idea for whole files:</p>
+
+<pre><code>target_sources_ifdef(CONFIG_PULSE_COUNTER app PRIVATE src/pulse_counter.c)</code></pre>
+
+<h3>Giving your own settings a name</h3>
+
+<p>Put a <code>Kconfig</code> file next to <code>prj.conf</code> in your application:</p>
+
+<pre><code>config APP_SEND_INTERVAL_S
+    int "Send interval in seconds"
+    default 300
+
+source "Kconfig.zephyr"</code></pre>
+
+<p>That last line is required: your file becomes the root of the tree and still has to pull
+in all of Zephyr. After this, <code>CONFIG_APP_SEND_INTERVAL_S=60</code> in
+<code>prj.conf</code> replaces a magic number in your code with a setting that has a name, a
+type, a range and help text, in one place. The Clean Code workshop argument, enforced by the
+build system.</p>
+
+<h3>Which of the two do I use?</h3>
+
+<p>Rule of thumb: if it has a register address or a pin, it belongs in the devicetree. If it
+is a choice about software behaviour, it belongs in Kconfig. Baud rate and I2C address:
+devicetree. Log level, stack size, buffer sizes: Kconfig.</p>
+
+<p>And keep <code>prj.conf</code> short. List only what deviates from the defaults, and
+write next to it why.</p>
+
+<h3>Zephyr against Linux, again</h3>
+
+<table>
+  <tr><th>&nbsp;</th><th>Linux</th><th>Zephyr</th></tr>
+  <tr><td>Tooling</td><td>C-based kconfig tools, driven by make</td><td>Kconfiglib in Python, driven by CMake</td></tr>
+  <tr><td>Input</td><td>One full <code>.config</code> or defconfig</td><td>Small fragments that get merged</td></tr>
+  <tr><td>Modules (<code>m</code>)</td><td>Used heavily</td><td>Not in practice: everything is linked statically</td></tr>
+  <tr><td>Undefined symbol in your config</td><td>Silently ignored</td><td>The build fails</td></tr>
+</table>
 
 <h2>QEMU: the whole workshop without hardware</h2>
 
@@ -353,6 +870,39 @@ west build -t debugserver_qemu           # QEMU starts and waits on port 1234
 region the UF2 bootloader occupies, so only the sectors being written are erased and
 double-tap-and-drag keeps working afterwards.</p>
 
+<h2>Why a medical device can lean on this</h2>
+
+<p>An RTOS being open source says nothing about whether you should put it in a device that
+measures a patient. What you can lean on is the process around the code, and in Zephyr that
+process is written down and enforced on every change.</p>
+
+<ul>
+  <li><strong>Tests on every pull request.</strong> Twister runs the test suites across
+      boards and emulated targets. The v4.2.0 tree you installed contains 1020 test suites
+      (<code>tests/**/testcase.yaml</code>).</li>
+  <li><strong>Review is mandatory.</strong> Changes go through the maintainer of that area,
+      and what is expected of a contributor and of a reviewer is documented, not folklore.
+      Nothing reaches main because someone was in a hurry.</li>
+  <li><strong>Coding guidelines based on MISRA-C 2012.</strong> Zephyr's rules are a subset
+      of it: the same standard you met in the Clean Code workshop, applied to the RTOS you
+      are building on.</li>
+  <li><strong>A security process.</strong> Vulnerability reporting with an embargo period,
+      CVEs, a secure coding guide, and a hardening tool you can point at your own build:
+      <code>west build -t hardenconfig</code>.</li>
+  <li><strong>Functional safety, in progress.</strong> A Safety Committee is working towards
+      IEC 61508 certification at SIL 3 / SC 3 for a limited scope, using the route 3s/1s
+      path for pre-existing code. Read that as a direction of travel, not as a certificate
+      you can cite today. The current state is in <code>doc/safety/</code> in the tree.</li>
+  <li><strong>LTS releases.</strong> Fixes keep landing in a long-term branch for years,
+      which is what a device in the field needs when it cannot follow a release every four
+      months.</li>
+</ul>
+
+<p>That is the honest answer to "why would a medical manufacturer trust this". Not because
+the code is open and therefore good, but because every change is tested, reviewed against
+written rules, and traceable afterwards. A regulator asks for evidence, and this process
+produces it.</p>
+
 <h2 id="faq">Questions that come up every year</h2>
 
 <details open>
@@ -385,8 +935,8 @@ that is the point: you see the scheduler itself, without a build system and a dr
 in the way. Zephyr is that kernel plus the layers around it, which is what this workshop is
 about. Plenty of shipping products are built on each, and the engineer who knows one reads
 the other in an afternoon.</p>
-<p>So read today as a teaser, not as a verdict. One afternoon is enough to see what an RTOS
-does for you and what devicetree buys you, and no more than that. MIC5 gives you the kernel
+<p>So today is an introduction, not a comparison. One afternoon shows what an RTOS does
+and what devicetree is for, and no more than that. MIC5 gives you the kernel
 in depth. By MIC6 you have both in hand, and when you build something there you get to
 choose which one fits the job, with reasons.</p>
 </details>
